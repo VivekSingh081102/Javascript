@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced DOM Concepts</title>
+    <style>
+        body {
+            background-color: #212121;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        .container {
+            border: 2px solid #ccc;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+        button {
+            padding: 10px 15px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 5px;
+            border: none;
+            background-color: #f0db4f;
+            color: #323330;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Advanced DOM Concepts</h1>
+
+    <div class="container">
+        <h2>DocumentFragment</h2>
+        <!-- Using DocumentFragment allows us to build an off-screen DOM tree and append it efficiently to the document. This is much faster than appending elements one by one, minimizing browser reflows. -->
+        <ul id="fragment-list"></ul>
+        <button id="btn-fragment">Add 5 items efficiently</button>
+    </div>
+
+    <div class="container">
+        <h2>MutationObserver</h2>
+        <!-- MutationObserver provides the ability to watch for changes being made to the DOM tree. -->
+        <div id="observer-target" style="padding: 10px; background-color: #333;">Watch this div!</div>
+        <br>
+        <button id="btn-modify">Modify Div Content</button>
+        <button id="btn-style">Modify Div Style</button>
+    </div>
+    
+</body>
+<script>
+    // -------------------------------------------------------------
+    // DOCUMENT FRAGMENT DEMONSTRATION
+    // -------------------------------------------------------------
+    const btnFragment = document.getElementById('btn-fragment');
+    const ulList = document.getElementById('fragment-list');
+
+    btnFragment.addEventListener('click', () => {
+        // Create an empty DocumentFragment
+        const fragment = document.createDocumentFragment();
+
+        // Let's create multiple li elements
+        for(let i=1; i<=5; i++){
+            const li = document.createElement('li');
+            li.textContent = `Efficient list item ${i}`;
+            // Appending to the fragment (not the real DOM yet)
+            fragment.appendChild(li);
+        }
+
+        // Single append to the real DOM! Only ONE reflow triggered.
+        ulList.appendChild(fragment);
+        console.log("Appended fragment safely");
+    });
+
+
+    // -------------------------------------------------------------
+    // MUTATION OBSERVER DEMONSTRATION
+    // -------------------------------------------------------------
+    const targetNode = document.getElementById('observer-target');
+    const config = { attributes: true, childList: true, subtree: true };
+
+    // Callback function to execute when mutations are observed
+    const callback = function(mutationsList, observer) {
+        for(const mutation of mutationsList) {
+            if (mutation.type === 'childList') {
+                console.log('A child node has been added or removed.');
+            }
+            else if (mutation.type === 'attributes') {
+                console.log(`The ${mutation.attributeName} attribute was modified.`);
+            }
+        }
+    };
+
+    // Create an observer instance linked to the callback function
+    const observer = new MutationObserver(callback);
+
+    // Start observing the target node for configured mutations
+    observer.observe(targetNode, config);
+
+    // Later, you can stop observing using: observer.disconnect();
+
+    // Triggering changes for the observer
+    document.getElementById('btn-modify').addEventListener('click', () => {
+        targetNode.textContent = `New content random: ${Math.random().toFixed(2)}`;
+    });
+
+    document.getElementById('btn-style').addEventListener('click', () => {
+        targetNode.style.backgroundColor = `#${Math.floor(Math.random()*16777215).toString(16)}`;
+    });
+
+</script>
+</html>
