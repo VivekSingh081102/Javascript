@@ -1,17 +1,18 @@
 # Module 15: Browser APIs and Web Platform
 
-> **Environment Note:** Most APIs below (`window`, `localStorage`, `History`, `IntersectionObserver`, `Web Workers`) belong to the **Browser Web Platform**. Standard WHATWG APIs (`URL`, `URLSearchParams`, `FormData`, `fetch`) also work in Node.js 18+ and are verified via Node in [`examples/01-url-formdata-json.js`](./examples/01-url-formdata-json.js).
+> **Who this is for:** Learners exploring the APIs browsers provide beyond core ECMAScript—storage, networking, URLs, routing, background workers, and high-performance observers.  
+> **Environment Note:** WHATWG APIs (`URL`, `URLSearchParams`, `FormData`, `fetch`) work in both **Browsers** and **Node.js 18+** (verified in [`examples/01-url-formdata-json.js`](./examples/01-url-formdata-json.js)). DOM/BOM APIs (`localStorage`, `History`, `IntersectionObserver`, `rAF`) run in **Browsers** ([`examples/02-browser-storage-observers-raf.html`](./examples/02-browser-storage-observers-raf.html)).
 
 ## Table of Contents
 1. [`window`, `document` & Browser Object Model (BOM)](#1-window-document--bom)
-2. [Web Storage (`localStorage`, `sessionStorage`) & Cookies](#2-web-storage--cookies)
-3. [`Fetch API` vs `XMLHttpRequest` & HTTP / JSON / `FormData`](#3-fetch-api-vs-xmlhttprequest-http-json--formdata)
-4. [`URL` & `URLSearchParams`](#4-url--urlsearchparams)
-5. [`Location` & `History` APIs (SPA Routing)](#5-location--history-apis)
-6. [`Clipboard`, `Geolocation` & `Notifications` APIs](#6-clipboard-geolocation--notifications)
-7. [`Web Workers` & `Service Workers`](#7-web-workers--service-workers)
+2. [`localStorage` vs `sessionStorage` vs Cookies (Storage & Security)](#2-web-storage-vs-cookies)
+3. [`Fetch API` vs `XMLHttpRequest`, `FormData` & JSON](#3-fetch-api-vs-xmlhttprequest--formdata)
+4. [`URL` & `URLSearchParams` (Safe Query Parsing)](#4-url--urlsearchparams)
+5. [`Location` & `History` APIs (How SPA Routing Works)](#5-location--history-apis)
+6. [`Clipboard`, `Geolocation` & `Notifications` (Permissions & HTTPS)](#6-clipboard-geolocation--notifications)
+7. [`Web Workers` vs `Service Workers`](#7-web-workers-vs-service-workers)
 8. [Observers (`IntersectionObserver`, `ResizeObserver`, `MutationObserver`)](#8-observers)
-9. [Scheduling Frames & Idle Work (`requestAnimationFrame`, `requestIdleCallback`)](#9-scheduling-frames--idle-work)
+9. [`requestAnimationFrame()` & `requestIdleCallback()`](#9-requestanimationframe--requestidlecallback)
 10. [Interview Questions](#10-interview-questions)
 11. [Exercises & Solutions](./exercises/problems.md)
 
@@ -19,86 +20,93 @@
 
 ## 1. `window`, `document` & BOM
 
-- **`window`:** The browser's global object (`window.innerWidth`, `window.alert`, `window.setTimeout`).
-- **BOM (Browser Object Model):** Host objects around the browser environment: `navigator` (userAgent, clipboard, geolocation, online status), `screen` (dimensions), `location`, `history`.
-- **`document`:** Entry point to the DOM inside `window.document`.
+- **`window`:** Top-level global browser object representing the tab/viewport (`innerWidth`, `innerHeight`, `scrollTo`, `setTimeout`).
+- **BOM (Browser Object Model):** Host interfaces surrounding the webpage: `navigator` (online state, clipboard, geolocation, userAgent), `screen` (monitor resolution), `location`, `history`.
 
 ---
 
-## 2. Web Storage (`localStorage`, `sessionStorage`) & Cookies
+## 2. Web Storage vs Cookies
 
-| Storage | Lifetime | Capacity | Sent with HTTP requests? | Scope |
-| :--- | :--- | :--- | :--- | :--- |
-| **`localStorage`** | Persists across browser restarts | ~5–10 MB | No | Per origin |
-| **`sessionStorage`** | Cleared when tab closes | ~5 MB | No | Per tab + origin |
-| **Cookies** | Until `Expires` / `Max-Age` | ~4 KB | **Yes** (every request to matching domain) | Per domain/path |
+| Feature | `localStorage` | `sessionStorage` | HTTP Cookies |
+| :--- | :--- | :--- | :--- |
+| **Lifetime** | Persists forever until cleared | Cleared when tab closes | Controlled by `Expires` / `Max-Age` |
+| **Capacity** | ~5–10 MB | ~5 MB | ~4 KB |
+| **Sent to server automatically?** | No | No | **Yes** (every matching HTTP request) |
+| **Tab isolation** | Shared across same-origin tabs | Isolated per tab | Shared across same origin |
+| **Security note** | Accessible to JS (**XSS risk**) | Accessible to JS (**XSS risk**) | Can set `HttpOnly` (hidden from JS!) + `SameSite` |
 
-**Rule:** Storage stores **strings only**—serialize objects with `JSON.stringify` and deserialize safely inside `try/catch` with `JSON.parse`. Never store sensitive auth tokens in `localStorage` if XSS is a concern (prefer `HttpOnly`, `Secure`, `SameSite` cookies).
+**How Storage Works Internally:** Keys and values are **strings only** (`localStorage.setItem("count", 5)` stores `"5"`!). Always wrap `JSON.parse(localStorage.getItem(key))` in `try/catch` in case stored data is corrupted or storage is blocked in private mode.
 
 ---
 
 ## 3. `Fetch API` vs `XMLHttpRequest` & `FormData`
 
-- **`XMLHttpRequest` (XHR):** Legacy callback/event-based HTTP API (still seen when tracking upload progress via `xhr.upload.onprogress`).
-- **`Fetch API`:** Modern Promise-based HTTP client. **Critical gotcha:** `fetch()` only rejects on **network failure**, NOT on HTTP `404` or `500`! Always check `if (!response.ok) throw new Error(\`HTTP \${response.status}\`);`.
-- **`FormData`:** Encodes form fields and `File`/`Blob` uploads (`multipart/form-data` or `application/x-www-form-urlencoded`). Do **not** manually set `Content-Type` header when passing `FormData` to `fetch`—the browser sets the boundary automatically.
+- **`XMLHttpRequest` (XHR):** Older callback/event HTTP client (still used when needing upload byte progress via `xhr.upload.onprogress`).
+- **`Fetch API`:** Modern Promise-based client.
+  - **Crucial Gotcha:** `fetch()` only rejects on **network failure** or **abort**! An HTTP `404` or `500` **resolves normally** with `response.ok === false`! Always write:
+    ```javascript
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    ```
+- **`FormData`:** Automatically encodes fields and binary `File` uploads (`multipart/form-data`). **Never** set `"Content-Type": "multipart/form-data"` manually with `fetch`—let the browser append the boundary string!
 
 ---
 
 ## 4. `URL` & `URLSearchParams`
 
-Never concatenate query strings manually (breaks on spaces, `&`, `?`). Use `new URL(...)` and `url.searchParams.set(...)` which handle URL encoding automatically.
+Manually concatenating `"?q=" + input` breaks on `&`, `=`, spaces, or `#`! `new URL()` and `URLSearchParams` handle percent-encoding and multi-value keys automatically.
 See [`examples/01-url-formdata-json.js`](./examples/01-url-formdata-json.js).
 
 ---
 
-## 5. `Location` & `History` APIs
+## 5. `Location` & `History` APIs (How SPA Routing Works)
 
-- **`location`:** Read/navigate URLs (`location.href`, `location.pathname`, `location.search`, `location.assign()`, `location.reload()`).
-- **`history`:** Manipulate session history (`history.back()`, `history.forward()`, `history.pushState(state, "", "/profile")`, `history.replaceState(...)`, `window.addEventListener("popstate", ...)`). Core foundation of SPA routers (React Router, Vue Router).
+- `location.href`, `location.pathname`, `location.search`, `location.assign(url)` (adds history entry), `location.replace(url)` (replaces without Back button entry).
+- **Single-Page App (SPA) Routing:** `history.pushState({ page: 2 }, "", "/dashboard?page=2")` updates the browser URL bar **without reloading the page from the server**! When the user clicks the browser Back button, `window` fires `"popstate"` so the JS router renders the previous view.
 
 ---
 
 ## 6. `Clipboard`, `Geolocation` & `Notifications`
 
-All three require **HTTPS (secure context)** and **user permission / gesture**:
-- `await navigator.clipboard.writeText("copied text")`
-- `navigator.geolocation.getCurrentPosition(onSuccess, onError)`
-- `await Notification.requestPermission()` -> `new Notification("Title", { body: "..." })`
+All three require **HTTPS (Secure Context)** (or `localhost`) and explicit **user permission**:
+- `await navigator.clipboard.writeText(text)` (best triggered inside a user `click` handler).
+- `navigator.geolocation.getCurrentPosition(pos => ..., err => ...)`.
+- `await Notification.requestPermission()`.
 
 ---
 
-## 7. `Web Workers` & `Service Workers`
+## 7. `Web Workers` vs `Service Workers`
 
-- **Web Worker:** Runs CPU-heavy JS (image processing, parsing huge CSVs) on a **background OS thread** so the UI never freezes. Communicates via `postMessage()` / `onmessage` (no DOM access!).
-- **Service Worker:** Event-driven background proxy sitting between the browser and network—enables offline caching (PWAs), background sync, and push notifications.
+| Aspect | Web Worker | Service Worker |
+| :--- | :--- | :--- |
+| **Purpose** | Offload heavy CPU work (parsing CSVs, image filters, crypto) off main UI thread | Programmable network proxy enabling offline PWAs, caching, push notifications |
+| **Lifetime** | Tied to the tab that created it | Lives independently in background across tabs |
+| **DOM access?** | **No** (communicates via `postMessage`) | **No** (communicates via `postMessage` & Cache/Fetch events) |
 
 ---
 
 ## 8. Observers
 
-- **`IntersectionObserver`:** Efficiently detects when an element enters/leaves the viewport (lazy-loading images, infinite scroll, scroll animations)—replaces expensive `scroll` listeners.
-- **`ResizeObserver`:** Fires when an element's content box changes size (responsive charts/widgets).
-- **`MutationObserver`:** Watches DOM tree attribute/child changes.
+- **`IntersectionObserver`:** Asynchronously detects when elements enter/exit the viewport (lazy-loading images, infinite scroll, analytics impressions). Eliminates laggy `scroll` + `getBoundingClientRect()` listeners!
+- **`ResizeObserver`:** Fires when an element's dimensions change (responsive `<canvas>` charts, dynamic layouts).
+- **`MutationObserver`:** Watches DOM child additions/removals or attribute edits.
 
 ---
 
 ## 9. `requestAnimationFrame()` & `requestIdleCallback()`
 
-- **`requestAnimationFrame(cb)`:** Synchronizes visual DOM/Canvas animations with the display refresh rate (typically 60/120fps) and pauses automatically in hidden background tabs.
-- **`requestIdleCallback(cb)`:** Runs low-priority background work (analytics flush, pre-fetching) during browser idle periods without hurting frame rate.
+- **`requestAnimationFrame(cb)`:** Calls `cb(timestamp)` right before the browser's next screen repaint (60Hz/120Hz), pausing automatically in hidden tabs—the right way to run smooth JS animations.
+- **`requestIdleCallback(cb)`:** Runs non-urgent background tasks (telemetry, prefetching) only when the main thread has spare idle time between frames.
 
-See the interactive browser workbench: [`examples/02-browser-storage-observers-raf.html`](./examples/02-browser-storage-observers-raf.html).
+See [`examples/02-browser-storage-observers-raf.html`](./examples/02-browser-storage-observers-raf.html).
 
 ---
 
 ## 10. Interview Questions
 
-1. **Why doesn't `fetch()` reject on a 404 or 500 HTTP status?**  
-   Because the server responded—the network request succeeded. Only network failures or aborted requests reject. Check `response.ok` explicitly.
-2. **How do `localStorage`, `sessionStorage`, and Cookies differ?**  
-   Capacity (5MB vs 4KB), persistence (forever vs tab vs `Max-Age`), and automatic transmission on HTTP requests (Cookies only).
-3. **Why is `IntersectionObserver` preferred over `window.onscroll` + `getBoundingClientRect()`?**  
-   `getBoundingClientRect()` inside `scroll` forces synchronous layout recalculations on the main thread; `IntersectionObserver` runs asynchronously off the hot scroll path.
-4. **Can a Web Worker manipulate the DOM?**  
-   No. Workers run in an isolated thread without access to `window` or `document`, communicating with the main thread via message passing (`postMessage`).
+1. **Why shouldn't JWTs or sensitive session tokens be stored in `localStorage` if XSS is a risk?**  
+   Any injected JavaScript (XSS) on the origin can read `localStorage` directly; `HttpOnly` cookies cannot be read by `document.cookie` or JS.
+2. **How does `history.pushState` change the URL without triggering a server HTTP request?**  
+   It updates the session history stack and address bar locally in the browser; server-side fallback routing (`index.html`) is still needed if the user refreshes on `/dashboard`.
+3. **Compare Web Workers and Service Workers.**  
+   Web Workers parallelize heavy CPU computation per page; Service Workers act as persistent background network proxies for offline caching and push events.

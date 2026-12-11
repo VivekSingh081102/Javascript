@@ -23,7 +23,14 @@ const statefulRegex = /\d+/g;
 console.log("Trap call 1:", statefulRegex.test("123"));
 console.log("Trap call 2 (same string!):", statefulRegex.test("123")); // false because lastIndex === 3!
 
-// 5. Practical Password Strength Validator (8+ chars, upper, lower, digit, special)
+// 5. RegExp.exec(), String.search(), String.split(), Non-capturing group (?:...)
+const protocolRe = /^(?:http|https):\/\/([^/]+)/;
+const execMatch = protocolRe.exec("https://developer.mozilla.org/en-US/");
+console.log("exec host (group 1):", execMatch[1]);
+console.log("search digits index:", "abc42xyz".search(/\d+/));
+console.log("split CSV with spaces:", "js , ts,  node".split(/\s*,\s*/));
+
+// 6. Practical Password Strength Validator (8+ chars, upper, lower, digit, special)
 const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 console.log("Strong password 'Pass@123':", strongPasswordRegex.test("Pass@123"));
 console.log("Weak password 'password':", strongPasswordRegex.test("password"));
@@ -32,11 +39,22 @@ console.log("Weak password 'password':", strongPasswordRegex.test("password"));
 // Greedy: <b>one</b> and <b>two</b>
 // Lazy: [ '<b>one</b>', '<b>two</b>' ]
 // Parsed logs via matchAll: [
-//   { date: '2026-04-01', level: 'ERROR', userId: '42' },
-//   { date: '2026-04-02', level: 'WARN', userId: '99' }
+//   [Object: null prototype] {
+//     date: '2026-04-01',
+//     level: 'ERROR',
+//     userId: '42'
+//   },
+//   [Object: null prototype] {
+//     date: '2026-04-02',
+//     level: 'WARN',
+//     userId: '99'
+//   }
 // ]
 // USD amounts only: [ '45', '120' ]
 // Trap call 1: true
 // Trap call 2 (same string!): false
+// exec host (group 1): developer.mozilla.org
+// search digits index: 3
+// split CSV with spaces: [ 'js', 'ts', 'node' ]
 // Strong password 'Pass@123': true
 // Weak password 'password': false

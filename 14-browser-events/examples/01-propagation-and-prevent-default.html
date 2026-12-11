@@ -41,6 +41,15 @@
       console.log("Owl clicked — stopPropagation prevented #gallery from removing it!");
     });
 
+    // Capturing phase listener (runs top-down BEFORE target/bubbling listeners)
+    document.getElementById("gallery").addEventListener(
+      "click",
+      (e) => {
+        console.log(`Capture phase on #gallery at (${e.clientX}, ${e.clientY})`);
+      },
+      { capture: true }
+    );
+
     // Parent delegation listener (runs during bubbling phase unless Owl stopped propagation)
     document.getElementById("gallery").addEventListener("click", (e) => {
       const card = e.target.closest(".card");

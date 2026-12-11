@@ -1,4 +1,4 @@
-// Project 10: Pure Search & Filter Engine (Node + Browser)
+// Project 10: Pure Search & Filter Engine (Environment: Node.js & Browser)
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.FilterEngine = factory();

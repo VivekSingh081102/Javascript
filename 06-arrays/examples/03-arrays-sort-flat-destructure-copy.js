@@ -41,7 +41,10 @@ console.log("Deep copy:", deepCopy);
 // Numeric ascending (toSorted): [ 2, 10, 25, 100 ]
 // Original untouched: [ 10, 2, 100, 25 ]
 // Immutable reverse (toReversed): [ 25, 100, 2, 10 ]
-// flat(Infinity): [ 1, 2, 3, 4, 5, 6, 7 ]
+// flat(Infinity): [
+//   1, 2, 3, 4,
+//   5, 6, 7
+// ]
 // flatMap words: [ 'JavaScript', 'rocks', 'Learn', 'deeply' ]
 // { first: 10, third: 30, restNums: [ 40, 50 ] }
 // Original matrix: [ [ 999, 2 ], [ 3, 4 ] ]

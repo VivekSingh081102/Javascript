@@ -1,4 +1,4 @@
-// Project 09: Weather Service (Node + Browser, injectable fetch for offline tests)
+// Project 09: Weather Service (Environment: Node.js & Browser, injectable fetch for offline tests)
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.WeatherService = factory();

@@ -1,4 +1,4 @@
-// Project 13: Promise-Based Priority & Concurrency Task Scheduler (Node.js)
+// Project 13: Promise-Based Priority & Concurrency Task Scheduler (Environment: Node.js)
 "use strict";
 
 const { EventEmitter } = require("node:events");

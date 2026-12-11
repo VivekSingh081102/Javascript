@@ -1,4 +1,4 @@
-// Project 07: Drift-Free Stopwatch & Countdown Engine (Node + Browser)
+// Project 07: Drift-Free Stopwatch & Countdown Engine (Environment: Node.js & Browser)
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.TimerEngine = factory();

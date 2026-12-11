@@ -1,4 +1,4 @@
-// Project 14: Debounced Search Controller with AbortController (Node + Browser)
+// Project 14: Debounced Search Controller with AbortController (Environment: Node.js & Browser)
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.DebouncedSearch = factory();

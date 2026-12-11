@@ -13,6 +13,7 @@ Object.defineProperty(account, "id", {
 });
 
 console.log("Direct read account.id:", account.id);
+console.log("Descriptor:", Object.getOwnPropertyDescriptor(account, "id"));
 console.log("Object.keys(account):", Object.keys(account));
 try {
   account.id = "MODIFIED";
@@ -53,8 +54,22 @@ try {
 frozen.meta.version = 2; // Mutates nested object!
 console.log("Shallow freeze nested mutation:", frozen.meta.version);
 
+const nonExtensible = Object.preventExtensions({ existing: 1 });
+nonExtensible.existing = 2; // Allowed
+try {
+  nonExtensible.added = 3; // Fails
+} catch (err) {
+  console.log("preventExtensions error:", err.name);
+}
+
 // Expected Output:
 // Direct read account.id: ACC-101
+// Descriptor: {
+//   value: 'ACC-101',
+//   writable: false,
+//   enumerable: false,
+//   configurable: false
+// }
 // Object.keys(account): [ 'owner' ]
 // Non-writable error: TypeError
 // Initial area: 50
@@ -62,3 +77,4 @@ console.log("Shallow freeze nested mutation:", frozen.meta.version);
 // Sealed modified value: 2
 // Frozen top-level error: TypeError
 // Shallow freeze nested mutation: 2
+// preventExtensions error: TypeError

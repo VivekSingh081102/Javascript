@@ -1,4 +1,4 @@
-// Project 12: Notes Repository with Pluggable Storage Adapter (Node + Browser)
+// Project 12: Notes Repository with Pluggable Storage Adapter (Environment: Node.js & Browser)
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.NotesApp = factory();

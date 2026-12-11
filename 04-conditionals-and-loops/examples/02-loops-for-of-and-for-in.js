@@ -11,7 +11,15 @@ for (let i = 1; i <= 5; i++) {
 }
 console.log("Squares:", squares);
 
-// 2. while vs do-while (do-while runs at least once)
+// 2. while vs do-while (while runs 0+ times; do-while runs at least once)
+let remaining = 3;
+const countdown = [];
+while (remaining > 0) {
+  countdown.push(remaining);
+  remaining--;
+}
+console.log("while countdown:", countdown);
+
 let count = 11;
 do {
   console.log("do-while ran once with count =", count);
@@ -49,6 +57,7 @@ for (const [ext, name] of Object.entries(languages)) {
 
 // Expected Output:
 // Squares: [ 1, 4, 9, 16, 25 ]
+// while countdown: [ 3, 2, 1 ]
 // do-while ran once with count = 11
 // IN => India
 // USA => United States of America

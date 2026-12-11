@@ -1,4 +1,4 @@
-// Project 04: Expense Tracker Ledger (Node + Browser)
+// Project 04: Expense Tracker Ledger (Environment: Node.js & Browser)
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.ExpenseLedger = factory();

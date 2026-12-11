@@ -34,6 +34,13 @@ const profile = { name: "Vivek", role: "Learner" };
 profile.role = "Engineer"; // Allowed!
 console.log("Mutated const object:", profile);
 
+// 5. Dynamic typing: variables hold values of any type at runtime
+let dynamicValue = 42;
+const type1 = typeof dynamicValue;
+dynamicValue = "forty-two";
+const type2 = typeof dynamicValue;
+console.log("Dynamic typing:", type1, "->", type2);
+
 // Expected Output:
 // Account ID: 1444553
 // ┌─────────┬───────────┬─────────────────┬─────────────┬──────────────┐
@@ -43,3 +50,4 @@ console.log("Mutated const object:", profile);
 // └─────────┴───────────┴─────────────────┴─────────────┴──────────────┘
 // leakedVar outside block: I escaped the block!
 // Mutated const object: { name: 'Vivek', role: 'Engineer' }
+// Dynamic typing: number -> string

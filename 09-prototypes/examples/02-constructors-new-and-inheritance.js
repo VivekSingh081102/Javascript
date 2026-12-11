@@ -29,6 +29,7 @@ console.log(dev.code());
 console.log("dev instanceof Developer:", dev instanceof Developer);
 console.log("dev instanceof Person:", dev instanceof Person);
 console.log("getPrototypeOf(dev) === Developer.prototype:", Object.getPrototypeOf(dev) === Developer.prototype);
+console.log("Legacy dev.__proto__ === Developer.prototype:", dev.__proto__ === Developer.prototype);
 
 // 2. Simulating the `new` operator from scratch
 function myNew(Constructor, ...args) {
@@ -64,5 +65,6 @@ console.log(authService.log("Ready"), "|", authService.save());
 // dev instanceof Developer: true
 // dev instanceof Person: true
 // getPrototypeOf(dev) === Developer.prototype: true
+// Legacy dev.__proto__ === Developer.prototype: true
 // Simulated new: Asha writes TypeScript
 // [AuthService] Ready | Saved AuthService

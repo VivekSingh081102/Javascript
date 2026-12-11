@@ -1,4 +1,4 @@
-// Project 11: Shopping Cart Engine (Node + Browser)
+// Project 11: Shopping Cart Engine (Environment: Node.js & Browser)
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.ShoppingCart = factory();

@@ -34,6 +34,14 @@ const apiServer = http.createServer(async (req, res) => {
     tasks.push(created);
     return send(201, created);
   }
+  if (req.method === "PUT" && url.pathname.startsWith("/api/tasks/")) {
+    const id = Number(url.pathname.split("/").pop());
+    const idx = tasks.findIndex((t) => t.id === id);
+    if (idx === -1) return send(404, { error: "Task not found" });
+    const body = await readJsonBody(req);
+    tasks[idx] = { id, title: body.title ?? "Untitled", done: Boolean(body.done) };
+    return send(200, tasks[idx]);
+  }
   if (req.method === "PATCH" && url.pathname.startsWith("/api/tasks/")) {
     const id = Number(url.pathname.split("/").pop());
     const task = tasks.find((t) => t.id === id);
@@ -81,6 +89,12 @@ console.log("POST created:", created);
 const patched = await apiRequest(`/api/tasks/${created.id}`, { method: "PATCH", body: { done: true } });
 console.log("PATCH updated:", patched);
 
+const replaced = await apiRequest(`/api/tasks/${created.id}`, {
+  method: "PUT",
+  body: { title: "Master Fetch & PUT", done: true },
+});
+console.log("PUT replaced:", replaced);
+
 const all = await apiRequest("/api/tasks");
 console.log("GET all tasks:", all);
 
@@ -98,6 +112,10 @@ await new Promise((r) => apiServer.close(r));
 // Expected Output:
 // POST created: { id: 2, title: 'Master Fetch', done: false }
 // PATCH updated: { id: 2, title: 'Master Fetch', done: true }
-// GET all tasks: [ { id: 1, title: 'Learn HTTP', done: false }, { id: 2, title: 'Master Fetch', done: true } ]
+// PUT replaced: { id: 2, title: 'Master Fetch & PUT', done: true }
+// GET all tasks: [
+//   { id: 1, title: 'Learn HTTP', done: false },
+//   { id: 2, title: 'Master Fetch & PUT', done: true }
+// ]
 // DELETE completed (204 No Content)
 // Auth error handled: HTTP 401: Missing or invalid Bearer token

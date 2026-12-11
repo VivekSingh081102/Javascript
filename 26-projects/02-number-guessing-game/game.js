@@ -1,4 +1,4 @@
-// Project 02: Number Guessing Game Core Logic (Node + Browser)
+// Project 02: Number Guessing Game Core Logic (Environment: Node.js & Browser)
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.GuessingGame = factory();

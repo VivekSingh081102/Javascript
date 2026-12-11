@@ -1,4 +1,4 @@
-// Project 16: Full-Stack CRUD REST Server + Static UI (Node.js)
+// Project 16: Full-Stack CRUD REST Server + Static UI (Environment: Node.js)
 // SERVER_DAEMON when executed directly (`node server.js`); exportable createCrudServer() for tests
 "use strict";
 

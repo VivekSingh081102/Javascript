@@ -19,7 +19,17 @@ if (score >= 90) {
 }
 console.log("Grade:", grade);
 
-// 2. Guard clauses (flat, readable alternative to nested if/else)
+// 2. Nested condition vs Guard clauses (flat, readable alternative)
+function canAccessAdmin(user) {
+  if (user) {
+    if (user.role === "admin") {
+      return "Nested: Admin granted";
+    }
+  }
+  return "Nested: Denied";
+}
+console.log(canAccessAdmin({ role: "admin" }));
+
 function checkout(user, cartItems) {
   if (!user) return "Error: Login required";
   if (!user.verified) return "Error: Verify email first";
@@ -64,6 +74,7 @@ console.log("Saturday is:", getDayType("Saturday"));
 
 // Expected Output:
 // Grade: B
+// Nested: Admin granted
 // Order confirmed for Vivek (2 items)
 // March
 // Saturday is: Weekend

@@ -59,5 +59,8 @@ console.log("yield* sequence:", [...combinedSequence()]);
 // Expected Output:
 // Custom iterable spread: [ 1, 2, 3, 4 ]
 // Manual iterator loop: [ 1, 2, 3, 4 ]
-// First 7 Fibonacci: [ 0, 1, 1, 2, 3, 5, 8 ]
+// First 7 Fibonacci: [
+//   0, 1, 1, 2,
+//   3, 5, 8
+// ]
 // yield* sequence: [ 'start', 10, 20, 'end' ]

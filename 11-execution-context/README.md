@@ -1,82 +1,116 @@
 # Module 11: Execution Context and JavaScript Internals
 
+> **Who this is for:** Learners ready to look *inside* the JavaScript engine. Once you understand Execution Contexts, the Call Stack, Lexical Environments, and Garbage Collection, hoisting, closures, TDZ, and memory leaks stop feeling like magic.
+
 ## Table of Contents
-1. [Global & Function Execution Contexts](#1-global--function-execution-contexts)
-2. [Creation Phase vs Execution Phase](#2-creation-phase-vs-execution-phase)
-3. [The Call Stack & Memory Allocation](#3-the-call-stack--memory-allocation)
-4. [Hoisting & Temporal Dead Zone (TDZ)](#4-hoisting--temporal-dead-zone-tdz)
-5. [Lexical Environment, Environment Records & Scope Chain](#5-lexical-environment-environment-records--scope-chain)
-6. [How Closures Work Internally](#6-how-closures-work-internally)
-7. [Garbage Collection & Common Memory Leaks](#7-garbage-collection--common-memory-leaks)
-8. [Event Loop Fundamentals](#8-event-loop-fundamentals)
+1. [What Is an Execution Context? (Global vs Function)](#1-what-is-an-execution-context)
+2. [Creation Phase vs Execution Phase (Step-by-Step Memory Trace)](#2-creation-phase-vs-execution-phase)
+3. [The Call Stack & Memory Heap](#3-the-call-stack--memory-heap)
+4. [Hoisting & Temporal Dead Zone (TDZ) Explained Internally](#4-hoisting--temporal-dead-zone-tdz)
+5. [Lexical Environment, Environment Records & The Scope Chain](#5-lexical-environment-environment-records--scope-chain)
+6. [How Closures Work Internally in Memory](#6-how-closures-work-internally)
+7. [Garbage Collection (Mark-and-Sweep) & 4 Real Memory Leaks](#7-garbage-collection--memory-leaks)
+8. [Event Loop Fundamentals (Big Picture)](#8-event-loop-fundamentals)
 9. [Interview Questions](#9-interview-questions)
 10. [Exercises & Solutions](./exercises/problems.md)
 
 ---
 
-## 1. Global & Function Execution Contexts
+## 1. What Is an Execution Context?
 
-### Definition & Why It Exists
-An **Execution Context (EC)** is the abstract internal environment in which JavaScript code is evaluated and executed.
-- **Global Execution Context (GEC):** Created once when a script starts. Creates the global object (`window`/`global`) and `this` binding.
-- **Function Execution Context (FEC):** Created fresh on **every single function invocation**, and popped off when the function returns.
+### Plain-English Mental Model
+Before a chef cooks a recipe, they set up a workstation with the ingredients and utensils that recipe needs. An **Execution Context (EC)** is the "workstation" JavaScript creates whenever it runs code:
+- **Global Execution Context (GEC):** Created **once** when your script starts. Sets up the global object (`window` in browsers, `global` in Node.js) and global `this`.
+- **Function Execution Context (FEC):** Created **brand-new on every single function call** (`add(1, 2)` and `add(3, 4)` each get their own isolated FEC!), and destroyed when the function `return`s.
 
 ---
 
 ## 2. Creation Phase vs Execution Phase
 
-Every Execution Context runs in two phases:
-1. **Creation Phase (Memory Setup):**
-   - Creates `LexicalEnvironment` and `VariableEnvironment` (containing `EnvironmentRecord` + `outer` reference).
-   - Allocates function declarations in memory (full function body stored).
-   - Allocates `var` bindings initialized to `undefined`.
-   - Allocates `let` / `const` / `class` bindings **uninitialized** (placed in the **Temporal Dead Zone**).
-   - Sets up `this` binding.
-2. **Execution Phase:**
-   - Executes code line-by-line, assigns values (`val1 = 10`), evaluates expressions, and invokes functions (pushing new FECs onto the Call Stack).
+Every Execution Context runs in **two distinct passes** over the code:
 
-See [`examples/01-execution-context-callstack-tdz.js`](./examples/01-execution-context-callstack-tdz.js) (replaces and fixes broken `02_Basics_2/10_JSExecutionContext.js`).
+Let's trace this exact program:
+```javascript
+var val1 = 10;
+let val2 = 5;
+function addNum(a, b) {
+  return a + b;
+}
+const result = addNum(val1, val2);
+```
+
+### Pass 1: Creation Phase (Memory Allocation — Before Line 1 Runs!)
+1. Scans the scope for declarations and builds the **Environment Record**:
+   - `val1` (`var`) → allocated and initialized to **`undefined`**.
+   - `val2` (`let`) → allocated, marked **`<uninitialized>` (TDZ)**.
+   - `addNum` (`function`) → **entire function object** allocated and bound immediately!
+   - `result` (`const`) → allocated, marked **`<uninitialized>` (TDZ)**.
+2. Sets `this` binding and links `[[OuterEnv]]` (reference to parent Lexical Environment).
+
+### Pass 2: Execution Phase (Line-by-Line Evaluation)
+- Line 1: `val1` changes from `undefined` → `10`.
+- Line 2: `val2` leaves TDZ and becomes `5`.
+- Line 3: Skipped (already registered in Creation Phase).
+- Line 6: Calls `addNum(10, 5)` → **pushes a brand-new FEC onto the Call Stack** (`a = 10`, `b = 5`), evaluates `15`, pops FEC off the Call Stack, and stores `15` in `result`!
+
+See [`examples/01-execution-context-callstack-tdz.js`](./examples/01-execution-context-callstack-tdz.js).
 
 ---
 
-## 3. The Call Stack & Memory Allocation
+## 3. The Call Stack & Memory Heap
 
-- **Call Stack (LIFO):** Tracks currently executing Execution Contexts. Exceeding stack depth (e.g., infinite recursion) throws `RangeError: Maximum call stack size exceeded`.
-- **Memory Heap:** Unstructured memory region where objects, closures, and arrays are allocated.
+- **Call Stack (LIFO — Last In, First Out):** Tracks *where* execution currently is. When `first()` calls `second()` which calls `third()`:
+  1. Stack: `[GEC]` → `[GEC, first]` → `[GEC, first, second]` → `[GEC, first, second, third]`
+  2. `third` returns → `[GEC, first, second]` → `second` returns → `[GEC, first]` → `first` returns → `[GEC]`.
+  - **Stack Overflow:** Infinite recursion pushes frames until V8 hits its limit (~10,000 frames) and throws `RangeError: Maximum call stack size exceeded`.
+- **Memory Heap:** Unstructured pool where objects, arrays, and closure environments live dynamically.
 
 ---
 
 ## 4. Hoisting & Temporal Dead Zone (TDZ)
 
-- **Hoisting:** The engine registers declarations in their scope's Environment Record during the Creation Phase before line-by-line execution begins.
-- **Temporal Dead Zone (TDZ):** The period from entering a block scope until the `let`/`const`/`class` initialization line runs. Accessing the variable inside its TDZ throws `ReferenceError: Cannot access '...' before initialization`—even if an outer variable with the same name exists!
+- **"Hoisting"** is NOT JS physically moving lines to the top of the file! It is a side-effect of the **Creation Phase** registering declarations before execution begins.
+- **Why TDZ Exists:** If `let` and `const` initialized to `undefined` like `var`, reading a `const` before its initialization line would silently read `undefined` and later magically change! Instead, JS keeps `let`/`const`/`class` in the **Temporal Dead Zone** from the top of their `{}` block until their declaration line runs, throwing `ReferenceError` immediately to expose bugs.
 
 ---
 
 ## 5. Lexical Environment, Environment Records & Scope Chain
 
-- An **Environment Record** stores identifier-value bindings for a scope.
-- Each Lexical Environment holds an `[[OuterEnv]]` pointer to its lexical parent.
-- **Scope Chain:** Resolving a variable walks current Environment Record -> `outer` -> `outer` -> Global Environment Record -> `ReferenceError` if not found.
+Every Execution Context has a **Lexical Environment** made of two parts:
+1. **Environment Record:** Key-value map of local variables, parameters, and functions in that scope.
+2. **Outer Reference (`[[OuterEnv]]`):** Pointer to the Lexical Environment of the scope where the code was *written* (lexically).
+
+**How Variable Lookup Works (Scope Chain):**
+When `inner()` reads `username`:
+1. Check `inner`'s Environment Record → not found.
+2. Follow `[[OuterEnv]]` to `outer`'s Environment Record → found `"Vivek"`!
+3. If not found all the way up to Global (`[[OuterEnv]] === null`) → `ReferenceError`.
 
 ---
 
 ## 6. How Closures Work Internally
 
-Normally, when a function returns, its FEC pops off the Call Stack. However, if an inner function survives (e.g., returned or passed to `setTimeout`), that inner function's `[[Environment]]` internal slot holds a reference to the outer function's **Lexical Environment** on the heap. Because it is still reachable, the Garbage Collector keeps those referenced variables alive!
+Normally, when `outer()` finishes, its Execution Context pops off the Call Stack and local variables die.
+**However**, if `outer()` returns `inner()`, `inner` carries a hidden internal link `inner.[[Environment]]` pointing to `outer`'s Lexical Environment on the heap! Because `outer`'s Lexical Environment is still reachable from `inner`, the Garbage Collector **keeps those closed-over variables alive**.
+
+*(V8 optimization note: modern V8 only promotes variables actually referenced by inner functions into the heap `Context`—unreferenced locals are still freed!)*
 
 ---
 
-## 7. Garbage Collection & Common Memory Leaks
+## 7. Garbage Collection & 4 Real Memory Leaks
 
-### Mark-and-Sweep Algorithm
-Modern JS engines (V8 Orinoco) start from **GC Roots** (global object, active Call Stack frames), **mark** all reachable objects, and **sweep** unreachable objects.
+### How Mark-and-Sweep Works
+1. Starts from **GC Roots** (global object, active Call Stack local variables).
+2. Traverses every reachable object reference and **marks** it alive.
+3. **Sweeps** (frees) everything in the heap that was not marked!
 
-### 4 Common Memory Leaks in Production
-1. **Forgotten timers / intervals:** `setInterval` referencing large objects without `clearInterval`.
-2. **Detached DOM nodes:** Removing an element from the page while still keeping a JS reference to it in an array/map.
-3. **Unremoved event listeners:** Adding listeners to `window`/`document` in single-page app views without calling `removeEventListener` on unmount.
-4. **Unbounded global caches / maps:** Caching forever in a `Map` instead of `WeakMap` or an LRU cache.
+### 4 Common Memory Leaks & Fixes
+| Leak Pattern | Why It Leaks | How to Fix |
+| :--- | :--- | :--- |
+| **1. Uncleaned `setInterval`** | Timer callback keeps closure & objects reachable forever | Store ID and call `clearInterval(id)` on stop/unmount |
+| **2. Detached DOM nodes** | `el.remove()` removes node from screen, but a JS array/cache still holds `el` | Null out references / use `WeakMap` or `WeakRef` |
+| **3. Forgotten listeners** | `window.addEventListener(...)` holds closure over component state | Call `removeEventListener` or pass `{ signal: controller.signal }` |
+| **4. Unbounded `Map` / array cache** | Grows infinitely as keys/users arrive | Use `WeakMap` for object keys or an **LRU Cache** with a max capacity |
 
 See [`examples/02-closures-internals-and-gc.js`](./examples/02-closures-internals-and-gc.js).
 
@@ -84,20 +118,19 @@ See [`examples/02-closures-internals-and-gc.js`](./examples/02-closures-internal
 
 ## 8. Event Loop Fundamentals
 
-JavaScript executes synchronous code on a **single Call Stack**. Host APIs (timers, network, I/O) run outside the Call Stack and push callbacks into queues when ready:
-1. Run current Call Stack to completion.
-2. Drain **all Microtasks** (`Promise.then`, `queueMicrotask`, `MutationObserver`) before rendering or taking the next macrotask.
-3. Run **one Macrotask / Task** (`setTimeout`, `setInterval`, I/O), then drain Microtasks again!
+JavaScript has **one Call Stack**, yet browsers stay responsive while waiting on timers or network calls:
+1. Run all synchronous code on the Call Stack.
+2. When the Call Stack is empty, **drain the entire Microtask Queue** (`Promise.then`, `await`, `queueMicrotask`).
+3. Pick **one** task from the Macrotask Queue (`setTimeout`, UI click, I/O), run it on the Call Stack, then drain Microtasks again!
+*(Deep dive with execution-order puzzles in Module 12!)*
 
 ---
 
 ## 9. Interview Questions
 
-1. **Are `let` and `const` hoisted?**  
-   Yes! Their bindings are registered in the scope's Environment Record during the Creation Phase, but remain uninitialized in the TDZ until their declaration statement executes (proven by `typeof x` throwing `ReferenceError` inside a shadowed block).
-2. **Explain the difference between Call Stack and Memory Heap.**  
-   Call Stack manages execution frames in LIFO order; Memory Heap stores dynamically allocated objects and closure environments.
-3. **What causes memory leaks in a garbage-collected language like JavaScript?**  
-   Unintended retained references (detached DOM nodes, uncleaned intervals/listeners, unbounded caches, accidental globals) that remain reachable from GC roots.
-4. **How does V8 know what variables a closure needs?**  
-   During parsing, V8 allocates closed-over variables in a heap `Context` object rather than solely on the stack frame.
+1. **What is the difference between Lexical Environment and Variable Environment?**  
+   Historically in ECMAScript, `VariableEnvironment` tracks `var` declarations (function-scoped), while `LexicalEnvironment` tracks `let`/`const`/`class` block scopes; both are Lexical Environment structures.
+2. **If `var` is garbage-collected after a function returns, why aren't closures collected?**  
+   Because the returned inner function's `[[Environment]]` keeps a live reference to the outer Lexical Environment, keeping it reachable from GC roots.
+3. **Prove that `const`/`let` are hoisted even though accessing them early throws `ReferenceError`.**  
+   If an outer scope has `const x = 1;` and an inner block reads `x` before `const x = 2;`, JS throws `ReferenceError: Cannot access 'x' before initialization` instead of reading `1`—proving the inner `x` was already registered in the inner scope during Creation Phase!

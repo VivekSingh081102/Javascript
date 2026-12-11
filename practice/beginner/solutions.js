@@ -51,7 +51,7 @@ console.log("5. chunkArray:", chunkArray([1, 2, 3, 4, 5], 2));
 
 // Expected Output:
 // 1. fizzBuzzRange: [ 1, 2, 'Fizz', 4, 'Buzz' ]
-// 2. countVowels: 6
+// 2. countVowels: 5
 // 3. secondLargest: 10
 // 4. reverseWords: Fast JS Learn
 // 5. chunkArray: [ [ 1, 2 ], [ 3, 4 ], [ 5 ] ]

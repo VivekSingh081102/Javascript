@@ -1,4 +1,4 @@
-// Project 06: Digital Clock Formatter (Node + Browser)
+// Project 06: Digital Clock Formatter (Environment: Node.js & Browser)
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.DigitalClock = factory();

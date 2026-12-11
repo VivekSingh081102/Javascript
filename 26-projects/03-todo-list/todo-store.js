@@ -1,4 +1,4 @@
-// Project 03: To-Do Store (Node + Browser)
+// Project 03: To-Do Store (Environment: Node.js & Browser)
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.TodoStore = factory();

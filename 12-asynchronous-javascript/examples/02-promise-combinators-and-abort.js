@@ -32,10 +32,26 @@ async function runDemos() {
 
   // 4. Promise.any (first to FULFILL wins; ignores earlier rejections)
   const firstSuccess = await Promise.any([
-    delay(5, "Primary down", true),
+    Promise.reject(new Error("Instant mirror down")),
     delay(15, "Backup OK"),
   ]);
   console.log("Promise.any:", firstSuccess);
+
+  // 4b. setInterval + clearInterval + Sequential vs Parallel execution
+  let ticks = 0;
+  await new Promise((resolve) => {
+    const intervalId = setInterval(() => {
+      ticks++;
+      if (ticks === 2) {
+        clearInterval(intervalId);
+        resolve();
+      }
+    }, 5);
+  });
+  console.log("setInterval ticks before clearInterval:", ticks);
+
+  const [p1, p2] = await Promise.all([delay(10, "parallel-1"), delay(10, "parallel-2")]);
+  console.log("Parallel results:", p1, p2);
 
   // 5. AbortController cancellation pattern
   const controller = new AbortController();
@@ -64,4 +80,6 @@ runDemos();
 // Promise.allSettled: [ 'OK', 'Failed: Boom' ]
 // Promise.race: Fast
 // Promise.any: Backup OK
+// setInterval ticks before clearInterval: 2
+// Parallel results: parallel-1 parallel-2
 // AbortController caught: Cancelled: User navigated away

@@ -43,6 +43,10 @@ console.log("split('-'):", handle.split("-"));
 
 const lastFour = "4242";
 console.log("Masked card:", lastFour.padStart(16, "*"));
+console.log("padEnd label:", "JS".padEnd(6, "."));
+console.log("startsWith('https') / endsWith('dev'):", url.startsWith("https"), url.endsWith("dev"));
+console.log("lastIndexOf('%20'):", url.lastIndexOf("%20"));
+console.log("Escape chars:", "Line1\tTabbed\\Slash\u{1F680}");
 
 // Expected Output:
 // Hello, my name is Vivek and my repo count is 50
@@ -57,3 +61,7 @@ console.log("Masked card:", lastFour.padStart(16, "*"));
 // includes('vivek'): true
 // split('-'): [ 'Vivek', 'Singh', '0811' ]
 // Masked card: ************4242
+// padEnd label: JS....
+// startsWith('https') / endsWith('dev'): true true
+// lastIndexOf('%20'): 32
+// Escape chars: Line1	Tabbed\Slash🚀

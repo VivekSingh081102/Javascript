@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<!-- Environment: Browser Only (Web Workers, ResizeObserver, requestIdleCallback, sessionStorage, Cookies, XHR, Clipboard) -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Module 15: Workers, Cookies, ResizeObserver &amp; Idle Callback</title>
+  <style>
+    body { background: #18181b; color: #f4f4f5; font-family: system-ui, sans-serif; padding: 2rem; max-width: 700px; }
+    section { border: 1px solid #3f3f46; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+    #resizable { resize: horizontal; overflow: auto; border: 2px dashed #38bdf8; padding: 12px; width: 240px; }
+  </style>
+</head>
+<body>
+  <h1>Additional Browser APIs</h1>
+
+  <section>
+    <h2>1. Inline Web Worker (Background Thread)</h2>
+    <button id="run-worker" type="button">Compute Sum of 5,000,000 in Worker</button>
+    <p id="worker-out">Idle</p>
+  </section>
+
+  <section>
+    <h2>2. ResizeObserver (Drag bottom-right corner)</h2>
+    <div id="resizable">Resize me horizontally</div>
+    <p id="size-out"></p>
+  </section>
+
+  <section>
+    <h2>3. sessionStorage, Cookies &amp; requestIdleCallback</h2>
+    <p id="misc-out"></p>
+  </section>
+
+  <script>
+    "use strict";
+
+    // 1. Web Worker created from a Blob URL (works standalone without separate server file)
+    const workerCode = `
+      self.onmessage = function(e) {
+        let sum = 0;
+        for (let i = 1; i <= e.data; i++) sum += i;
+        self.postMessage(sum);
+      };
+    `;
+    const workerBlobUrl = URL.createObjectURL(new Blob([workerCode], { type: "application/javascript" }));
+    const worker = new Worker(workerBlobUrl);
+    worker.onmessage = (e) => {
+      document.getElementById("worker-out").textContent = `Worker computed sum: ${e.data}`;
+    };
+    document.getElementById("run-worker").addEventListener("click", () => worker.postMessage(5_000_000));
+
+    // 2. ResizeObserver
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        document.getElementById("size-out").textContent = `Width: ${Math.round(entry.contentRect.width)}px`;
+      }
+    });
+    ro.observe(document.getElementById("resizable"));
+
+    // 3. sessionStorage + requestIdleCallback (with setTimeout fallback for Safari)
+    sessionStorage.setItem("visitToken", "tab-active");
+    const scheduleIdle = window.requestIdleCallback || ((cb) => setTimeout(() => cb({ timeRemaining: () => 50 }), 1));
+    scheduleIdle((deadline) => {
+      document.getElementById("misc-out").textContent =
+        `sessionStorage="${sessionStorage.getItem("visitToken")}" | idleTimeRemaining≈${Math.round(deadline.timeRemaining())}ms | location.protocol=${location.protocol}`;
+    });
+  </script>
+</body>
+</html>

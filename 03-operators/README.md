@@ -1,115 +1,140 @@
 # Module 3: Operators
 
+> **Who this is for:** Learners building a rock-solid understanding of every JavaScript operator, how JS evaluates expressions internally, subtle coercion traps, and modern ES2020–ES2021 operators (`?.`, `??`, `??=`).
+
 ## Table of Contents
-1. [Arithmetic & Assignment Operators](#1-arithmetic--assignment-operators)
-2. [Unary, Increment (`++`), and Decrement (`--`)](#2-unary-increment--and-decrement--)
-3. [Comparison Operators & Equality (`==` vs `===` vs `Object.is`)](#3-comparison-operators--equality)
-4. [Logical Operators & Short-Circuit Evaluation](#4-logical-operators--short-circuit-evaluation)
-5. [Ternary (`?:`), Nullish Coalescing (`??`), and Optional Chaining (`?.`)](#5-ternary-nullish-coalescing-and-optional-chaining)
-6. [Bitwise Operators](#6-bitwise-operators)
-7. [Operator Precedence & Associativity](#7-operator-precedence--associativity)
-8. [Common Mistakes & Real-World Applications](#8-common-mistakes--real-world-applications)
-9. [Interview Questions](#9-interview-questions)
-10. [Exercises & Solutions](./exercises/problems.md)
+1. [Arithmetic Operators & Exponentiation / Remainder Edge Cases](#1-arithmetic-operators--edge-cases)
+2. [Assignment & Logical Assignment (`+=`, `??=`, `||=`, `&&=`)](#2-assignment--logical-assignment)
+3. [Unary, Prefix (`++x`) & Postfix (`x++`) Internals](#3-unary-prefix--postfix-internals)
+4. [Comparison & Equality: `==` vs `===` vs `Object.is()`](#4-comparison--equality-deep-dive)
+5. [Logical Operators & Short-Circuit Evaluation](#5-logical-operators--short-circuit-evaluation)
+6. [Ternary (`?:`), Nullish Coalescing (`??`), and Optional Chaining (`?.`)](#6-ternary-nullish-coalescing-and-optional-chaining)
+7. [Bitwise Operators (How 32-Bit Signed Operations Work)](#7-bitwise-operators)
+8. [Operator Precedence & Associativity](#8-operator-precedence--associativity)
+9. [Common Mistakes & Real-World Use Cases](#9-common-mistakes--real-world-use-cases)
+10. [Interview Questions](#10-interview-questions)
+11. [Exercises & Solutions](./exercises/problems.md)
 
 ---
 
-## 1. Arithmetic & Assignment Operators
+## 1. Arithmetic Operators & Edge Cases
 
-### Definition & Why It Exists
-Operators perform computations, comparisons, and logical decisions on operands (values/variables).
-- **Arithmetic:** `+`, `-`, `*`, `/`, `%` (remainder), `**` (exponentiation, right-associative).
-- **Assignment:** `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `**=`, plus **Logical Assignment (ES2021):** `&&=`, `||=`, `??=`.
-
-### Important Difference: `%` is Remainder, Not Mathematical Modulo
-In JavaScript, `-7 % 3 === -1` (keeps the sign of the dividend), whereas mathematical modulo is positive (`2`).
+- `+`, `-`, `*`, `/`, `%` (remainder), `**` (exponentiation).
+- **Important `%` Behavior:** `%` is the **remainder** operator, not mathematical modulo. The result keeps the sign of the left operand (`-7 % 3 === -1`). If you need a non-negative cyclic index (e.g., wrapping a carousel backward), write `((i % n) + n) % n`.
+- **Division by zero:** Unlike C/Java/Python which throw an exception or crash, IEEE-754 JS math returns `Infinity`, `-Infinity`, or `NaN` (`0 / 0`)!
 
 ---
 
-## 2. Unary, Increment (`++`), and Decrement (`--`)
+## 2. Assignment & Logical Assignment
 
-- **Unary `+` / `-`:** Coerces operand to Number (`+"42"` -> `42`, `-true` -> `-1`).
-- **`typeof`, `delete`, `void`:** Inspect type, remove object properties, or evaluate expression returning `undefined`.
+- Standard compound assignments: `x += 5` (`x = x + 5`), `x -= 2`, `x *= 3`, `x **= 2`.
+- **ES2021 Logical Assignment (Short-Circuiting!):**
+  - `a ??= b` → assigns `b` to `a` **only if `a` is `null` or `undefined`** (great for default config options without mutating setters unnecessarily!).
+  - `a ||= b` → assigns `b` if `a` is falsy.
+  - `a &&= b` → assigns `b` if `a` is truthy.
+
+---
+
+## 3. Unary, Prefix & Postfix Internals
+
+- **Unary `+`:** Fastest shorthand for `Number(x)` (`+"42" === 42`, `+true === 1`), but throws `TypeError` on `BigInt` (`+10n` -> `TypeError`).
+- **`delete obj.prop`:** Removes a property from an object (never use on arrays—it leaves an empty sparse hole `<1 empty item>` without shifting indices!).
 - **Prefix (`++x`) vs Postfix (`x++`):**
-  - `++x` increments `x` **first** and evaluates to the **new** value.
-  - `x++` evaluates to the **old** value first, then increments `x`.
+  ```javascript
+  let x = 5;
+  const a = x++; // Step 1: read old value 5 -> assign to a; Step 2: x becomes 6
+  const b = ++x; // Step 1: x becomes 7; Step 2: read new value 7 -> assign to b
+  ```
 
 ---
 
-## 3. Comparison Operators & Equality
+## 4. Comparison & Equality Deep Dive
 
-### `==` (Abstract / Loose Equality) vs `===` (Strict Equality) vs `Object.is()`
-- **`==`:** Performs type coercion if types differ (`"2" == 2` is `true`; `null == undefined` is `true`; `null == 0` is `false`).
-- **`===`:** Checks **both value and type** without coercion (`"2" === 2` is `false`; `NaN === NaN` is `false`; `+0 === -0` is `true`). **Always default to `===` and `!==`.**
-- **`Object.is(a, b)`:** Same as `===` except `Object.is(NaN, NaN)` is `true` and `Object.is(+0, -0)` is `false`.
-- **Relational quirk (`<`, `>`, `<=`, `>=`):** Unlike `==`, relational comparisons convert `null` to `0` (`null >= 0` is `true`, `null > 0` is `false`, `null == 0` is `false`!).
+### Why `==` Causes Bugs (Abstract Equality Algorithm)
+When you write `a == b` and types differ, JS tries to convert both operands into numbers:
+- `"" == 0` → `Number("") == 0` → `0 == 0` → **`true`**!
+- `" \t\n " == 0` → **`true`**!
+- `false == "0"` → `0 == 0` → **`true`**!
+- `[0] == false` → `"0" == 0` → **`true`**!
+- **One spec exception:** `null == undefined` is `true`, and `null`/`undefined` equal *nothing else* with `==` (`null == 0` is `false`).
+
+### `===` (Strict Equality) vs `Object.is()`
+- **`===`:** Checks type first—if types differ, immediately returns `false` without coercion.
+  - Two edge cases: `NaN === NaN` is `false`, and `+0 === -0` is `true`.
+- **`Object.is(a, b)`:** Exact value identity (`Object.is(NaN, NaN)` is `true`, `Object.is(+0, -0)` is `false`). Used internally by React (`useState` bailout checks) and `Map`/`Set` key matching (SameValueZero).
+
+### Relational Operators (`<`, `>`, `<=`, `>=`) Quirk
+Unlike `==`, relational operators **always convert `null` to `0`** (`ToNumber(null)`):
+- `null > 0` → `0 > 0` → `false`
+- `null == 0` → `false`
+- `null >= 0` → `0 >= 0` → **`true`**!
 
 See [`examples/01-arithmetic-comparison-equality.js`](./examples/01-arithmetic-comparison-equality.js).
 
 ---
 
-## 4. Logical Operators & Short-Circuit Evaluation
+## 5. Logical Operators & Short-Circuit Evaluation
 
-### How It Works
-`&&` (AND) and `||` (OR) do **not** necessarily return a Boolean—they return **one of the operand values**:
-- `a || b`: returns `a` if `a` is truthy; otherwise evaluates and returns `b`.
-- `a && b`: returns `a` if `a` is falsy; otherwise evaluates and returns `b`.
-- `!a`: coerces `a` to boolean and negates it (`!!a` converts any value to a strict boolean).
+### How `&&` and `||` Actually Work
+In JavaScript, `&&` and `||` do **not** convert the result to `true`/`false`—they evaluate left-to-right and **return the actual deciding operand**:
+- `a || b`: Evaluates `a`. If `Boolean(a)` is `true`, **stops immediately** and returns `a`. Otherwise evaluates and returns `b`.
+- `a && b`: Evaluates `a`. If `Boolean(a)` is `false`, **stops immediately** and returns `a`. Otherwise evaluates and returns `b`.
 
-**Short-Circuiting:** If the left operand already determines the result (`false && expensiveFn()`, `true || expensiveFn()`), the right side is **never executed**.
+**When developers use short-circuiting:**
+- Guarded execution: `isReady && startEngine()`
+- Conditional React JSX rendering: `{items.length > 0 && <List items={items} />}` *(Careful: `{0 && <Comp />}` renders `0` in JSX—use `items.length > 0`!)*
 
 ---
 
-## 5. Ternary (`?:`), Nullish Coalescing (`??`), and Optional Chaining (`?.`)
+## 6. Ternary, Nullish Coalescing (`??`), and Optional Chaining (`?.`)
 
-- **Ternary:** `condition ? exprIfTrue : exprIfFalse` — expression-based conditional.
-- **Nullish Coalescing (`??`):** Returns right side **only** when left side is `null` or `undefined`!
-  - **Crucial difference from `||`:** `0 || 10` -> `10` (buggy if `0` is valid!), whereas `0 ?? 10` -> `0`, `"" ?? "default"` -> `""`.
-- **Optional Chaining (`?.`):** Short-circuits to `undefined` instead of throwing `TypeError` when accessing properties/methods/indices on `null` or `undefined`:
-  - `user?.address?.city`
-  - `callback?.()`
-  - `arr?.[0]`
+- **Ternary (`cond ? valTrue : valFalse`):** Unlike `if/else`, ternary is an **expression** so it can appear inside `const msg = ...`, template literals, or `return`. Avoid nesting ternaries more than 1 level deep.
+- **Nullish Coalescing (`??`):** Created specifically to fix the `||` bug with valid falsy values (`0`, `""`, `false`):
+  - `0 || 3000` → `3000` (BUG if port/count `0` is valid!)
+  - `0 ?? 3000` → `0` (only falls back on `null` or `undefined`)
+- **Optional Chaining (`?.`):** Checks if the left side is `null` or `undefined`. If so, **short-circuits the entire remaining chain** and evaluates to `undefined`:
+  - `user?.profile?.getEmail?.()` — safe even if `user`, `profile`, or `getEmail` is nullish!
+  - **Edge case:** `?.` only prevents errors if the property is `null`/`undefined`. If `user.getEmail` is `"not-a-function"`, `user.getEmail?.()` still throws `TypeError`!
 
 See [`examples/02-logical-nullish-optional-ternary.js`](./examples/02-logical-nullish-optional-ternary.js).
 
 ---
 
-## 6. Bitwise Operators
+## 7. Bitwise Operators
 
-Operate on **32-bit signed integers**:
-- `&` (AND), `|` (OR), `^` (XOR), `~` (NOT: `~n === -(n + 1)`), `<<` (left shift), `>>` (sign-propagating right shift), `>>>` (unsigned zero-fill right shift).
-- **Real-world uses:** Permission bitmasks (`READ | WRITE`), RGB color channel extraction, binary protocols, fast `| 0` integer truncation (only for 32-bit safe range).
+JavaScript converts operands of `&`, `|`, `^`, `~`, `<<`, `>>`, `>>>` to **32-bit signed integers** (truncating decimals and wrapping numbers $> 2^{31}-1$!), performs bit-level operations, and returns a JS Number:
+- `|` sets bit flags (`READ | WRITE`)
+- `&` checks bit flags (`(mask & READ) !== 0`)
+- `^` toggles bit flags (`mask ^= WRITE`)
+- `~n` flips all bits (`~n === -(n + 1)`)
 
 See [`examples/03-bitwise-and-precedence.js`](./examples/03-bitwise-and-precedence.js).
 
 ---
 
-## 7. Operator Precedence & Associativity
+## 8. Operator Precedence & Associativity
 
-- **Precedence** decides which operator binds tighter (`*` before `+`, `**` before `*`, `&&` before `||`, `=` near the bottom).
-- **Associativity** decides direction for equal precedence: most binary operators are **left-to-right** (`10 - 3 - 2 === 5`), while `**`, unary operators, ternary `?:`, and assignment `=` are **right-to-left** (`2 ** 3 ** 2 === 2 ** 9 === 512`).
-- **Rule of thumb:** Always use parentheses `(...)` for non-trivial expressions. Note also that mixing `??` directly with `&&` or `||` without parentheses is a `SyntaxError` in JavaScript!
-
----
-
-## 8. Common Mistakes & Real-World Applications
-
-### Common Mistakes
-1. Using `port = envPort || 3000` when `0` is a valid setting—use `??` instead (`0 ?? 3000 === 0`).
-2. Using `==` and accidentally matching `"" == 0` (`true`) or `" \t\n" == 0` (`true`).
-3. Writing `a < b < c` (in JS `10 < 5 < 3` evaluates `(10 < 5) < 3` -> `false < 3` -> `0 < 3` -> `true`!). Always write `a < b && b < c`.
-4. Mixing `a || b ?? c` without parentheses (`SyntaxError`).
+- **Precedence** determines *which operator runs first* (`()` > postfix `++` > unary `!`/`typeof` > `**` > `*`/`/`/`%` > `+`/`-` > `<`/`>` > `===` > `&&` > `||`/`??` > `?:` > `=`).
+- **Associativity** breaks ties of equal precedence:
+  - Left-to-right: `10 - 3 - 2` = `(10 - 3) - 2 = 5`.
+  - Right-to-left: `2 ** 3 ** 2` = `2 ** (3 ** 2) = 512`, and `a = b = 5` = `a = (b = 5)`.
+- **Spec Rule:** Mixing `??` with `&&` or `||` without parentheses (`a || b ?? c`) is a **`SyntaxError`**. Always parenthesize `(a || b) ?? c`.
 
 ---
 
-## 9. Interview Questions
+## 9. Common Mistakes & Real-World Use Cases
 
-1. **What does `console.log(1 < 2 < 3)` and `console.log(3 > 2 > 1)` print?**  
-   `1 < 2 < 3` -> `true < 3` -> `1 < 3` -> `true`.  
-   `3 > 2 > 1` -> `true > 1` -> `1 > 1` -> `false`!
-2. **Why does `null >= 0` evaluate to `true` while `null == 0` is `false`?**  
-   Relational operators (`>=`) perform `ToNumber(null)` which is `0` (`0 >= 0` is `true`). Loose equality (`==`) defines `null` as equal only to `null` and `undefined`.
-3. **Explain the difference between `||` and `??` with examples.**  
-   `||` falls back on any falsy value (`0`, `""`, `false`, `NaN`, `null`, `undefined`); `??` falls back only on `null` and `undefined`.
-4. **Why is `a && b ?? c` a SyntaxError?**  
-   ECMAScript intentionally forbids unparenthesized mixing of `??` with `&&`/`||` to prevent precedence ambiguity bugs.
+1. **Chained comparison bug:** Writing `10 < 20 < 30` (works by luck) vs `30 > 20 > 10` (`(30 > 20) > 10` → `true > 10` → `1 > 10` → **`false`**!). Always write `30 > 20 && 20 > 10`.
+2. **Using `||` for numeric/boolean defaults:** Breaks when `0`, `""`, or `false` is intentional—use `??`.
+3. **Using `delete arr[1]`:** Leaves an undefined hole instead of shrinking the array—use `splice` or `filter`.
+
+---
+
+## 10. Interview Questions
+
+1. **What does `console.log(3 > 2 > 1)` output and why?**  
+   `false`. `>` is left-to-right associative: `(3 > 2)` evaluates to `true`, then `true > 1` coerces `true` to `1`, and `1 > 1` is `false`.
+2. **Why is `a || b ?? c` a SyntaxError in JavaScript?**  
+   TC39 intentionally disallowed mixing `??` with `&&` or `||` without explicit parentheses to prevent subtle precedence bugs.
+3. **When does `Object.is(a, b)` differ from `a === b`?**  
+   Only for `NaN` (`Object.is(NaN, NaN) === true`) and signed zero (`Object.is(+0, -0) === false`).

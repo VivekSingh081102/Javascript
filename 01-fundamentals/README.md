@@ -1,205 +1,232 @@
 # Module 1: JavaScript Fundamentals
 
+> **Who this is for:** Complete beginners and developers transitioning from other languages. Zero prior JavaScript knowledge is assumed.
+
 ## Table of Contents
-1. [Introduction to JavaScript](#1-introduction-to-javascript)
-2. [History & Evolution of JavaScript / ECMAScript](#2-history--evolution-of-javascript--ecmascript)
-3. [JavaScript Engines & Runtime Environments](#3-javascript-engines--runtime-environments)
-4. [How JavaScript Executes (Parsing, AST, JIT)](#4-how-javascript-executes)
-5. [JavaScript in Browsers vs Node.js](#5-javascript-in-browsers-vs-nodejs)
-6. [Adding JavaScript to HTML (`inline`, `internal`, `external`, `async`, `defer`)](#6-adding-javascript-to-html)
-7. [Strict Mode (`"use strict"`)](#7-strict-mode)
-8. [Comments, Coding Conventions & Semicolons (ASI)](#8-comments-coding-conventions--semicolons)
-9. [Statements vs Expressions](#9-statements-vs-expressions)
-10. [Syntax & Basic Program Structure](#10-syntax--basic-program-structure)
+1. [What Is JavaScript & Why Does It Exist?](#1-what-is-javascript--why-does-it-exist)
+2. [ECMAScript vs JavaScript & Version History](#2-ecmascript-vs-javascript--version-history)
+3. [Engines & Runtimes: How Your Code Actually Runs](#3-engines--runtimes-how-your-code-actually-runs)
+4. [Inside the V8 Engine: Parsing, AST, Bytecode & JIT](#4-inside-the-v8-engine-parsing-ast-bytecode--jit)
+5. [Browser vs Node.js: Same Language, Different Host APIs](#5-browser-vs-nodejs-same-language-different-host-apis)
+6. [Adding JavaScript to HTML (`<script>`, `async`, `defer`, `type="module"`)](#6-adding-javascript-to-html)
+7. [Strict Mode (`"use strict"`) Internals](#7-strict-mode-internals)
+8. [Statements vs Expressions & Automatic Semicolon Insertion (ASI)](#8-statements-vs-expressions--asi)
+9. [Comments, Naming Conventions & Clean Program Structure](#9-comments-naming-conventions--program-structure)
+10. [Common Mistakes & Edge Cases](#10-common-mistakes--edge-cases)
 11. [Interview Questions](#11-interview-questions)
 12. [Exercises & Solutions](./exercises/problems.md)
 
 ---
 
-## 1. Introduction to JavaScript
+## 1. What Is JavaScript & Why Does It Exist?
 
-### Definition
-JavaScript (JS) is a **high-level, dynamic, single-threaded, garbage-collected, multi-paradigm** programming language supporting imperative, object-oriented (prototype-based), and functional programming styles.
+### Plain-English Mental Model
+Imagine building a house:
+- **HTML** is the structure (walls, doors, buttons, headings).
+- **CSS** is the interior design (colors, layout, spacing, fonts).
+- **JavaScript** is the electricity and plumbing (what happens when you flip a light switch, submit a form, fetch live prices, or validate a password).
 
-### Why It Exists
-When the web began in the early 1990s, pages were static HTML documents. Every form validation or UI update required a round trip to a server. JavaScript was created to run directly inside the web browser so pages could respond immediately to user actions without reloading. Today it powers web frontends, backend servers (Node.js, Deno, Bun), mobile apps, desktop apps, and CLI tools.
+Originally (1995), web pages were dead documents—clicking anything forced the browser to ask a distant server for a brand-new HTML page. JavaScript was invented so the browser itself could run logic locally on the user's computer in milliseconds. Today, because of **Node.js** (2009), the exact same language also runs on backend servers, CLIs, and desktop/mobile tools.
 
-### Official Documentation References
-- **ECMA-262 Specification:** https://tc39.es/ecma262/
-- **MDN Web Docs:** https://developer.mozilla.org/en-US/docs/Web/JavaScript
-
----
-
-## 2. History & Evolution of JavaScript / ECMAScript
-
-- **1995:** Brendan Eich created Mocha (renamed LiveScript, then JavaScript) at Netscape in ~10 days.
-- **1996–1997:** Submitted to ECMA International; standardized as **ECMAScript (ES1)** in 1997.
-- **2009 (ES5):** Added `"use strict"`, `JSON`, `Array.prototype.map/filter/reduce`, `Object.create/defineProperty`.
-- **2015 (ES6 / ES2015):** Landmark release adding `let`/`const`, arrow functions, classes, modules (`import`/`export`), `Promise`, destructuring, template literals, `Map`/`Set`, symbols, iterators/generators.
-- **Annual Releases (ES2016–ES2025+):** `async`/`await` (ES2017), rest/spread properties (ES2018), optional chaining `?.` & nullish coalescing `??` (ES2020), top-level `await` & `at()` (ES2022), `toSorted`/`toReversed`/`toSpliced` (ES2023), `Object.groupBy` & `Promise.withResolvers` (ES2024).
-
-**Important Difference:** *ECMAScript* is the language specification maintained by TC39; *JavaScript* is the language implementing ECMAScript plus host-provided APIs (DOM in browsers, `fs`/`http` in Node.js).
+### Key Characteristics (What Each Term Means)
+- **High-level:** You don't manually `malloc()` or `free()` bytes in RAM; the engine manages memory for you.
+- **Dynamic:** Variables hold values of any type at runtime without compile-time type annotations.
+- **Single-threaded (for JS execution):** One instruction executes at a time on one Call Stack (with async APIs handling waiting in the background).
+- **Garbage-collected:** Unused objects in memory are automatically reclaimed.
+- **Multi-paradigm:** Supports procedural scripts, Object-Oriented Programming (prototypes/classes), and Functional Programming (`map`, `filter`, closures).
 
 ---
 
-## 3. JavaScript Engines & Runtime Environments
+## 2. ECMAScript vs JavaScript & Version History
 
-### How It Works
-A **JavaScript Engine** only knows how to parse and execute ECMAScript code (variables, functions, objects, promises). It does **not** include `document`, `fetch`, `setTimeout`, or `fs`.
-- **V8:** Google Chrome, Node.js, Deno
-- **SpiderMonkey:** Mozilla Firefox
-- **JavaScriptCore (JSC):** Apple Safari, Bun
+Beginners often confuse **ECMAScript** and **JavaScript**:
+- **ECMAScript (ES)** is the *rulebook* (standardized by TC39 / ECMA International in specification **ECMA-262**). It defines syntax (`if`, `let`, `class`), types, `Promise`, `Array`, etc.
+- **JavaScript** is the *implementation* of ECMAScript **plus** extra tools provided by the environment (like `document` in Chrome, or `fs` in Node.js).
 
-A **Runtime Environment** wraps a JS engine and supplies host APIs + an Event Loop:
-- **Browser Runtime:** JS Engine + Web APIs (`window`, `document`, `fetch`, `localStorage`, timers) + Task/Microtask Queues.
-- **Node.js Runtime:** V8 Engine + C++ bindings (`libuv` for async I/O, `fs`, `http`, `process`, `Buffer`) + Event Loop.
-
----
-
-## 4. How JavaScript Executes
-
-Modern engines use **JIT (Just-In-Time) Compilation**, not pure line-by-line interpretation:
-1. **Tokenizing / Lexing:** Source code is split into tokens (`const`, `x`, `=`, `5`).
-2. **Parsing:** Tokens form an **Abstract Syntax Tree (AST)**; syntax errors fail here before any line runs.
-3. **Ignition (Bytecode Interpreter in V8):** Converts AST to bytecode and starts executing quickly while profiling hot code.
-4. **TurboFan / Maglev (Optimizing JIT Compilers in V8):** Compiles frequently executed ("hot") functions into optimized machine code, with de-optimization fallback if dynamic types change unexpectedly.
+### Evolution Timeline (Why Modern JS Looks Different from 2010 Tutorials)
+- **ES1 (1997):** First standard.
+- **ES5 (2009):** `"use strict"`, `JSON`, `Array.prototype.map/filter/reduce`, `Object.create`.
+- **ES6 / ES2015 (2015):** Massive modernization—`let`/`const`, arrow functions, `class`, ES modules (`import`/`export`), `Promise`, `Map`/`Set`, template literals, destructuring.
+- **ES2016–ES2025+ (Annual releases):** `async`/`await` (ES2017), optional chaining `?.` & nullish coalescing `??` (ES2020), `Object.hasOwn` & `#private` fields (ES2022), `toSorted`/`toReversed`/`toSpliced` (ES2023), `Object.groupBy` & `Promise.withResolvers` (ES2024).
 
 ---
 
-## 5. JavaScript in Browsers vs Node.js
+## 3. Engines & Runtimes: How Your Code Actually Runs
 
-| Feature | Browser | Node.js |
-| :--- | :--- | :--- |
-| Global object (`globalThis`) | `window` | `global` |
-| UI / DOM access | `document`, `HTMLElement` | None (server/CLI runtime) |
-| File system & OS | Sandboxed (limited File System Access API) | Full access (`node:fs`, `node:os`, `node:path`) |
-| `alert()` / `prompt()` | Built-in blocking UI dialogs | Not available (`ReferenceError`) |
-| Default module system | ES Modules (`<script type="module">`) | CommonJS by default; ESM via `.mjs` or `"type": "module"` |
-| Environment variables | None directly (injected at build time) | `process.env` |
+Your CPU only understands binary machine instructions (`010101...`), not `console.log("Hi")`. A **JavaScript Engine** bridges that gap:
+- **V8** (C++) powers Chrome, Edge, Node.js, Deno.
+- **SpiderMonkey** powers Firefox.
+- **JavaScriptCore (JSC)** powers Safari and Bun.
 
-### Basic Example (Environment: Node.js & Browser)
+**Crucial distinction — Engine vs Runtime:**
+- The **Engine** knows *only* core ECMAScript (`Math`, `Array`, `Promise`, `Function`). It does **not** know what a webpage button (`document`) or a network request (`fetch`) or a file (`fs`) is!
+- The **Runtime Environment** wraps the Engine and injects **Host APIs** + an **Event Loop**:
+  - **Browser Runtime** = V8/SpiderMonkey + Web APIs (`window`, `document`, `localStorage`, `fetch`, `setTimeout`) + Event Loop.
+  - **Node.js Runtime** = V8 + `libuv` (C++ async I/O + Event Loop) + Node APIs (`fs`, `http`, `process`, `Buffer`).
+
+---
+
+## 4. Inside the V8 Engine: Parsing, AST, Bytecode & JIT
+
+### What Happens During Execution
+1. **UTF-16 Decoding & Tokenizing (Lexing):** The engine breaks source text `const x = 1 + 2;` into atomic tokens: `[CONST, IDENTIFIER(x), EQUALS, NUMBER(1), PLUS, NUMBER(2), SEMICOLON]`.
+2. **Parsing → AST:** Tokens are checked against grammar rules and turned into an **Abstract Syntax Tree (AST)**.
+   - *Why this matters to you:* If you write `const x = ;`, **zero lines of your file run**—the parser throws `SyntaxError` before execution even begins!
+3. **Ignition (Bytecode Interpreter):** Walks the AST and emits compact bytecode, starting execution immediately so pages load fast.
+4. **Profiling & TurboFan / Maglev (JIT Optimization):** While Ignition runs, V8 watches which functions run repeatedly ("hot functions") and what data types they receive. TurboFan compiles those hot functions directly into native CPU machine code for near-C++ speed.
+   - *Edge case (De-optimization):* If `add(a, b)` was called 10,000 times with integers and suddenly receives `"hello"`, V8 safely *de-optimizes* back to bytecode! Keeping parameter types consistent helps V8 keep your code fast.
+
+---
+
+## 5. Browser vs Node.js: Same Language, Different Host APIs
+
+| Capability | Browser | Node.js | Why? |
+| :--- | :--- | :--- | :--- |
+| Global object | `window` | `global` | Use `globalThis` (ES2020) to write portable code |
+| UI dialogs | `alert()`, `confirm()` | Not available (`ReferenceError`) | Servers have no screen or popup window |
+| Page DOM | `document.querySelector()` | Not available | Node has no HTML viewport |
+| Local files | User-picked files only | Full `node:fs` read/write | Browsers sandbox websites for user security |
+| `process.env` | Unavailable at runtime | Reads OS environment variables | Server config & secrets live on host OS |
+
+### Example 1: Cross-Environment Detection (Node.js & Browser)
 See [`examples/01-hello-and-environments.js`](./examples/01-hello-and-environments.js):
 ```javascript
-// Environment: Node.js (and Browser Console)
 "use strict";
 
 console.log("Hello, JavaScript!");
-console.log("globalThis is defined:", typeof globalThis === "object");
+console.log("globalThis available:", typeof globalThis === "object");
 
-const isNode = typeof process !== "undefined" && Boolean(process.versions?.node);
+const isNode =
+  typeof process !== "undefined" &&
+  process.versions != null &&
+  typeof process.versions.node === "string";
+
 console.log("Running in Node.js:", isNode);
+console.log("alert exists here:", typeof alert !== "undefined");
 
 // Expected Output (in Node.js):
 // Hello, JavaScript!
-// globalThis is defined: true
+// globalThis available: true
 // Running in Node.js: true
+// alert exists here: false
 ```
-**Line-by-Line Explanation:**
-- `"use strict";` enables strict mode for safer execution.
-- `console.log(...)` prints values to stdout (Node.js) or DevTools Console (browser).
-- `globalThis` provides a standard cross-environment reference to the global object (`global` in Node.js, `window` in browsers).
-- `process.versions?.node` safely checks if Node.js runtime metadata exists using optional chaining (`?.`).
+**What happens internally:** We use `typeof process !== "undefined"` instead of `if (process)` because reading an undeclared variable directly throws `ReferenceError`, whereas `typeof undeclaredVar` is guaranteed by the spec to safely return `"undefined"`.
 
 ---
 
 ## 6. Adding JavaScript to HTML
 
-### Syntax & Loading Strategies
-1. **Inline:** `<button onclick="handleClick()">Click</button>` — mixes HTML and JS, hard to maintain, blocked by strict Content Security Policies (CSP). Avoid in production.
-2. **Internal:** `<script>console.log("Hi");</script>` — good for tiny demos, not cacheable across pages.
-3. **External (Recommended):**
-   - `<script src="app.js"></script>` (in `<head>`): pauses HTML parsing while downloading and executing.
-   - `<script src="app.js" async></script>`: downloads in parallel, executes immediately when ready (order not guaranteed). Best for independent scripts like analytics.
-   - `<script src="app.js" defer></script>`: downloads in parallel, executes **in order** after HTML parsing completes (before `DOMContentLoaded`). Best for app scripts.
-   - `<script type="module" src="app.js"></script>`: deferred by default, enables `import`/`export`, runs in strict mode automatically.
+When the browser downloads an HTML document, it parses HTML top-to-bottom to build the DOM. How you attach `<script>` determines whether the page pauses or renders smoothly:
 
-See the runnable HTML demo: [`examples/04-html-script-loading.html`](./examples/04-html-script-loading.html).
+1. **Inline (`<button onclick="save()">`)** — *Avoid:* Mixes HTML and JS, cannot be cached, violates Content Security Policy (CSP).
+2. **Internal (`<script>...</script>` before `</body>`)** — Good for tiny single-file demos; not cacheable across pages.
+3. **External Blocking (`<script src="app.js"></script>` in `<head>`):**
+   - Browser stops parsing HTML, downloads `app.js`, executes it, then resumes HTML. Slows First Paint and DOM queries return `null` because `<body>` hasn't been parsed yet!
+4. **External `async` (`<script src="analytics.js" async></script>`):**
+   - Downloads in parallel with HTML parsing; pauses HTML *only* to execute the moment download finishes. Execution order among multiple `async` scripts is **not guaranteed**.
+   - **When developers use it:** Independent third-party scripts (analytics, ads) that don't touch DOM or depend on other scripts.
+5. **External `defer` (`<script src="app.js" defer></script>`):**
+   - Downloads in parallel without blocking HTML parsing; executes **in exact document order** after HTML parsing completes (just before `DOMContentLoaded`).
+   - **When developers use it:** Almost all application scripts!
+6. **ES Modules (`<script type="module" src="main.js"></script>`):**
+   - Deferred automatically, strict mode enabled automatically, private module scope, enables `import`/`export`.
+
+See runnable demo: [`examples/04-html-script-loading.html`](./examples/04-html-script-loading.html).
 
 ---
 
-## 7. Strict Mode
+## 7. Strict Mode Internals
 
-### Definition & Why It Exists
-`"use strict";` (introduced in ES5) opts a script or function into a stricter variant of JavaScript that converts silent bad practices into explicit thrown errors, improves security, and allows engine optimizations.
+### Why It Exists
+Early JavaScript (1995) tried to "never crash," silently ignoring bugs like typos in variable names (creating accidental global variables!) or failing writes to read-only properties. In large applications, silent bugs are far worse than loud errors.
 
-### Detailed Example (Environment: Node.js)
+`"use strict";` (introduced in ES5) puts a file or function into strict mode.
+
+### Example 2: What Strict Mode Changes Step-by-Step
 See [`examples/02-strict-mode.js`](./examples/02-strict-mode.js):
 ```javascript
 "use strict";
 
-// 1. Prevents accidental global variable creation
 try {
-  // @ts-ignore intentional error demonstration
-  undeclaredCity = "Jaipur";
-} catch (error) {
-  console.log("Caught error:", error.name, "-", error.message);
+  undeclaredVariable = 42; // Without `let/const`, throws ReferenceError instead of creating window.undeclaredVariable
+} catch (err) {
+  console.log("1.", err.name + ":", err.message);
 }
 
-// 2. Duplicate parameter names are forbidden in strict mode (SyntaxError at parse time)
-// function sum(a, a) { return a + a; } // SyntaxError
-
-// 3. Assigning to read-only / frozen properties throws TypeError instead of failing silently
-const config = Object.freeze({ env: "production" });
+const settings = Object.freeze({ theme: "dark" });
 try {
-  config.env = "development";
-} catch (error) {
-  console.log("Frozen write error:", error.name);
+  settings.theme = "light"; // Sloppy mode fails silently; strict mode throws TypeError!
+} catch (err) {
+  console.log("2.", err.name + ": Cannot mutate frozen object");
 }
+
+function showThis() {
+  return this; // Sloppy mode returns globalThis; strict mode returns `undefined`!
+}
+console.log("3. Standalone `this` in strict mode:", showThis());
 
 // Expected Output:
-// Caught error: ReferenceError - undeclaredCity is not defined
-// Frozen write error: TypeError
+// 1. ReferenceError: undeclaredVariable is not defined
+// 2. TypeError: Cannot mutate frozen object
+// 3. Standalone `this` in strict mode: undefined
 ```
-**Note:** ES Modules (`import`/`export`) and `class` bodies are **always** in strict mode automatically—you don't need `"use strict";` inside them.
+**Important Note:** Any code inside an ES Module (`import`/`export`) or inside a `class` body runs in strict mode **automatically**, even without writing `"use strict";`.
 
 ---
 
-## 8. Comments, Coding Conventions & Semicolons
+## 8. Statements vs Expressions & ASI
 
-- **Single-line comments:** `// comment`
-- **Multi-line / JSDoc comments:** `/* ... */` and `/** ... */`
-- **Conventions:**
-  - `camelCase` for variables, functions, properties (`userName`, `getUserById`).
-  - `PascalCase` for classes and constructors (`BankAccount`, `UserProfile`).
-  - `UPPER_SNAKE_CASE` for module-level true constants (`MAX_RETRIES = 3`).
-- **Automatic Semicolon Insertion (ASI):** JavaScript inserts semicolons automatically at most line breaks, **except** traps like `return\n { value: 1 }` (returns `undefined`!) or a line starting with `(` / `[` right after a statement without `;`. **Best practice:** always use semicolons consistently.
+### Crucial Distinction
+- **Expression:** Any unit of code that **produces a value**. Can be logged, stored in a variable, or passed as an argument (`2 + 3`, `x > 5 ? "yes" : "no"`, `user.getName()`, `{ a: 1 }`).
+- **Statement:** A complete instruction that **performs an action** (`let x = 5;`, `if (...) {}`, `for (...) {}`, `return x;`). Statements cannot be passed where a value is expected.
 
----
-
-## 9. Statements vs Expressions
-
-| Concept | Definition | Can be passed as a function argument? | Examples |
-| :--- | :--- | :--- | :--- |
-| **Expression** | Any code unit that **evaluates to a value** | Yes | `2 + 3`, `x > 10 ? "A" : "B"`, `fn()`, `{ a: 1 }` |
-| **Statement** | An instruction that **performs an action** | No | `if (...) {}`, `for (...) {}`, `let x = 5;`, `return x;` |
+### Automatic Semicolon Insertion (ASI) — How It Works & Edge Cases
+During parsing, when JS hits a line break where a statement *could* end and the next line isn't a valid continuation, it inserts `;` automatically. **Two classic ASI bugs:**
+1. **`return` followed by a newline:**
+   ```javascript
+   function broken() {
+     return
+     { ok: true }; // ASI inserts `;` right after `return` -> returns `undefined`!
+   }
+   ```
+2. **Line starting with `(` or `[` after a semicolon-less line:**
+   ```javascript
+   const a = 5
+   [1, 2].forEach(console.log) // Parsed as `5[1, 2]` -> TypeError!
+   ```
+**Rule:** Always write explicit semicolons (`;`) at the end of statements.
 
 See [`examples/03-statements-expressions-asi.js`](./examples/03-statements-expressions-asi.js).
 
 ---
 
-## 10. Common Mistakes & Real-World Applications
+## 9. Comments, Naming Conventions & Program Structure
 
-### Common Mistakes
-1. Assigning a variable without `let`/`const` (`city = "Delhi"`), creating accidental global state in sloppy mode or crashing with `ReferenceError` in strict mode.
-2. Putting `<script src="app.js">` in `<head>` without `defer`, causing `document.querySelector(...)` to return `null` because DOM isn't parsed yet.
-3. Writing `return` followed by a newline before an object literal `{ ... }` — ASI inserts `;` right after `return`, returning `undefined`.
-4. Trying to call browser APIs (`alert`, `document`, `window`) inside Node.js.
+- `// Single-line comment` for short inline notes explaining **why** (not restating obvious code).
+- `/* Multi-line */` and `/** JSDoc */` for documenting function parameters and return types.
+- **Naming conventions:**
+  - `camelCase` for variables, functions, methods (`totalPrice`, `fetchUser`).
+  - `PascalCase` for classes and constructor functions (`BankAccount`, `TaskScheduler`).
+  - `UPPER_SNAKE_CASE` for hardcoded configuration constants (`MAX_RETRIES`, `API_TIMEOUT_MS`).
 
-### Real-World Applications
-- Configuring `<script type="module">` or `defer` in production web apps for fast First Contentful Paint.
-- Using `globalThis` in universal libraries that run in browsers, Node.js, Cloudflare Workers, and Deno.
+---
+
+## 10. Common Mistakes & Edge Cases
+
+1. **Forgetting `defer` on `<script>` in `<head>`:** Causes `document.getElementById(...)` to return `null` because the DOM hasn't loaded yet.
+2. **Putting `"use strict";` after other statements:** It MUST be the very first statement in the script or function; otherwise it is ignored as a harmless string expression!
+3. **Confusing `typeof x` safety with reading `x` directly:** Reading an undeclared `foo` throws `ReferenceError`, whereas `typeof foo` returns `"undefined"`.
+4. **Calling `alert()` or `document` in Node.js:** Host APIs belong to browsers, not ECMAScript.
 
 ---
 
 ## 11. Interview Questions
 
-1. **What is the difference between JavaScript and ECMAScript?**  
-   ECMAScript is the formal specification (syntax, types, built-ins); JavaScript is the implementation plus host APIs (DOM, `fetch`, `fs`).
+1. **What is the difference between ECMAScript and JavaScript?**  
+   ECMAScript is the standardized language specification (syntax, types, built-in objects); JavaScript is the full language ecosystem combining ECMAScript with host APIs (DOM/Web APIs in browsers, `fs`/`http` in Node.js).
 2. **Is JavaScript interpreted or compiled?**  
-   Modern JS engines use JIT compilation: source -> AST -> bytecode (Ignition) -> optimized machine code (TurboFan) for hot paths.
-3. **Compare `<script>`, `<script async>`, and `<script defer>`.**  
-   Normal `<script>` blocks HTML parsing. `async` downloads in parallel and executes immediately on arrival (unordered). `defer` downloads in parallel and executes in document order right before `DOMContentLoaded`.
-4. **What changes when `"use strict"` is enabled?**  
-   Implicit globals throw `ReferenceError`, silent failed writes (e.g., to frozen objects or `NaN = 1`) throw `TypeError`, standalone `this` in functions is `undefined` instead of global, and `with` / octal literals / duplicate parameter names are disallowed.
-5. **What is the difference between a statement and an expression, and why does it matter in React/JSX or arrow functions?**  
-   Expressions produce values (valid inside `${...}`, JSX `{...}`, or `return` / arrow implicit return); statements like `if` or `for` cannot be placed where a value is expected.
+   Modern JS engines like V8 use **JIT (Just-In-Time) compilation**: code is parsed into an AST, interpreted quickly as bytecode (Ignition), and hot functions are compiled to optimized native machine code (TurboFan/Maglev).
+3. **Compare `<script>`, `<script async>`, `<script defer>`, and `<script type="module">`.**  
+   Plain `<script>` blocks HTML parsing. `async` fetches in parallel and executes immediately when ready (unordered). `defer` fetches in parallel and runs in order after HTML parsing completes. `type="module"` behaves like `defer`, enables `import`/`export`, and runs in strict mode.
+4. **Why does placing a newline between `return` and `{ value: 1 }` return `undefined`?**  
+   ASI treats `return` followed by a line terminator as a complete `return;` statement, making `{ value: 1 }` unreachable dead code.

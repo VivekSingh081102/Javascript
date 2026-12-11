@@ -9,7 +9,8 @@ const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 // 1. Search methods
 console.log("includes(5):", nums.includes(5));
 console.log("indexOf(5):", nums.indexOf(5), "| indexOf(99):", nums.indexOf(99));
-console.log("find > 5:", nums.find((n) => n > 5));
+console.log("lastIndexOf(2) in [1,2,3,2]:", [1, 2, 3, 2].lastIndexOf(2));
+console.log("find > 5:", nums.find((n) => n > 5), "| findIndex > 5:", nums.findIndex((n) => n > 5));
 console.log("findLast even:", nums.findLast((n) => n % 2 === 0));
 console.log("findLastIndex even:", nums.findLastIndex((n) => n % 2 === 0));
 
@@ -42,7 +43,8 @@ console.log("Shopping cart total:", totalPrice);
 // Expected Output:
 // includes(5): true
 // indexOf(5): 4 | indexOf(99): -1
-// find > 5: 6
+// lastIndexOf(2) in [1,2,3,2]: 3
+// find > 5: 6 | findIndex > 5: 5
 // findLast even: 8
 // findLastIndex even: 7
 // some > 8: true

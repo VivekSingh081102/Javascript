@@ -4,7 +4,13 @@
 
 "use strict";
 
-// 1. Arithmetic & Remainder
+// 1. Arithmetic, Compound Assignment & Unary Operators
+let score = 10;
+score += 5;  // 15
+score *= 2;  // 30
+const tempObj = { temp: 1, keep: 2 };
+delete tempObj.temp;
+console.log("score:", score, "| unary neg:", -score, "| delete result:", tempObj);
 console.log("2 ** 3:", 2 ** 3);
 console.log("7 % 3:", 7 % 3, "| -7 % 3:", -7 % 3);
 
@@ -32,6 +38,7 @@ console.log("3 > 2 > 1 (trap!):", 3 > 2 > 1);
 console.log("3 > 2 && 2 > 1 (correct):", 3 > 2 && 2 > 1);
 
 // Expected Output:
+// score: 30 | unary neg: -30 | delete result: { keep: 2 }
 // 2 ** 3: 8
 // 7 % 3: 1 | -7 % 3: -1
 // post: 5 pre: 7 final x: 7

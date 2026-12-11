@@ -1,4 +1,4 @@
-// Project 05: Schema-Driven Form Validator (Node + Browser)
+// Project 05: Schema-Driven Form Validator (Environment: Node.js & Browser)
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.FormValidator = factory();

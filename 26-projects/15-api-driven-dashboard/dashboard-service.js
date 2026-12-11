@@ -1,4 +1,4 @@
-// Project 15: Resilient Parallel API Dashboard Service (Node + Browser)
+// Project 15: Resilient Parallel API Dashboard Service (Environment: Node.js & Browser)
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.DashboardService = factory();

@@ -37,11 +37,14 @@ console.log({ instructor, rating });
 const obj1 = { a: 1, b: 2 };
 const obj2 = { b: 99, c: 3 };
 const merged = { ...obj1, ...obj2 };
-console.log("Merged:", merged);
+const assigned = Object.assign({}, obj1, obj2);
+console.log("Merged:", merged, "| Object.assign matches:", JSON.stringify(merged) === JSON.stringify(assigned));
 
-// Inspection & safe own-property checks
-console.log("Keys:", Object.keys(obj1));
-console.log("Entries:", Object.entries(obj1));
+// Nested object + Inspection & safe own-property checks
+const regularUser = { email: "v@dev.io", fullName: { first: "Vivek", last: "Singh" } };
+console.log("Nested:", regularUser.fullName.last);
+console.log("Keys:", Object.keys(obj1), "| Values:", Object.values(obj1));
+console.log("Entries:", Object.entries(obj1), "| fromEntries:", Object.fromEntries([["x", 10]]));
 console.log("Object.hasOwn(jsUser, 'email'):", Object.hasOwn(jsUser, "email"));
 
 const dict = Object.create(null); // null-prototype object
@@ -54,8 +57,9 @@ console.log("Object.hasOwn on null-proto:", Object.hasOwn(dict, "token"));
 // Symbol access: myKey1
 // Method call: Hello JS User, Vivek
 // { instructor: 'Hitesh Sir', rating: 5 }
-// Merged: { a: 1, b: 99, c: 3 }
-// Keys: [ 'a', 'b' ]
-// Entries: [ [ 'a', 1 ], [ 'b', 2 ] ]
+// Merged: { a: 1, b: 99, c: 3 } | Object.assign matches: true
+// Nested: Singh
+// Keys: [ 'a', 'b' ] | Values: [ 1, 2 ]
+// Entries: [ [ 'a', 1 ], [ 'b', 2 ] ] | fromEntries: { x: 10 }
 // Object.hasOwn(jsUser, 'email'): true
 // Object.hasOwn on null-proto: true

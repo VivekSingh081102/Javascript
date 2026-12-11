@@ -48,7 +48,10 @@ console.log("Ex 5:", sortedTags);
 // Expected Output:
 // Ex 1: [ 1, 2, 3, 4 ]
 // Ex 2: {
-//   admin: [ { name: 'Alice', role: 'admin' }, { name: 'Carol', role: 'admin' } ],
+//   admin: [
+//     { name: 'Alice', role: 'admin' },
+//     { name: 'Carol', role: 'admin' }
+//   ],
 //   member: [ { name: 'Bob', role: 'member' } ]
 // }
 // Ex 3: { originalDone: false, updatedDone: true }
