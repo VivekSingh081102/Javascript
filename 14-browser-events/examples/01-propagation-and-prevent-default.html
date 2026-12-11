@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<!-- Environment: Browser Only (Self-contained, works offline) -->
+<!-- Preserves & upgrades legacy 04_Events/one.html -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Module 14: Event Propagation & preventDefault</title>
+  <style>
+    body { background: #27272a; color: #f4f4f5; font-family: system-ui, sans-serif; padding: 2rem; }
+    ul { display: flex; flex-wrap: wrap; gap: 1rem; list-style: none; padding: 0; }
+    .card { width: 120px; height: 90px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; font-weight: 700; border: 2px solid #52525b; }
+    a { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <h2>Click a Card to Remove It (Bubbling &amp; Delegation)</h2>
+  <p>Check DevTools Console to see propagation order and preventDefault().</p>
+
+  <ul id="gallery">
+    <li><button class="card" style="background:#7c3aed; color:#fff;" data-name="Violet">Violet</button></li>
+    <li><button class="card" style="background:#059669; color:#fff;" data-name="Emerald">Emerald</button></li>
+    <li><button class="card" style="background:#d97706; color:#fff;" data-name="Amber">Amber</button></li>
+    <li><button class="card" style="background:#dc2626; color:#fff;" data-name="Owl">Owl (Protected)</button></li>
+    <li><a href="https://example.com" id="external-link">Blocked Link</a></li>
+  </ul>
+
+  <script>
+    "use strict";
+
+    // Prevent link navigation and stop bubbling to #gallery
+    document.getElementById("external-link").addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      console.log("Link navigation prevented; bubbling stopped.");
+    });
+
+    // Example of stopPropagation on a specific card
+    document.querySelector('[data-name="Owl"]').addEventListener("click", (e) => {
+      e.stopPropagation();
+      console.log("Owl clicked — stopPropagation prevented #gallery from removing it!");
+    });
+
+    // Parent delegation listener (runs during bubbling phase unless Owl stopped propagation)
+    document.getElementById("gallery").addEventListener("click", (e) => {
+      const card = e.target.closest(".card");
+      if (!card) return;
+      console.log("Removing card:", card.dataset.name);
+      card.closest("li").remove();
+    });
+  </script>
+</body>
+</html>

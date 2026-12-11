@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- Environment: Browser Only (Works offline using simulated API responses) -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project 15: API-Driven Dashboard</title>
+  <style>
+    body { background: #09090b; color: #f4f4f5; font-family: system-ui, sans-serif; padding: 28px; max-width: 820px; margin: auto; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 16px; }
+    .widget { background: #18181b; border: 1px solid #27272a; padding: 16px; border-radius: 10px; }
+    .err { border-color: #ef4444; color: #fca5a5; }
+    button { padding: 8px 14px; border-radius: 6px; border: none; background: #38bdf8; color: #09090b; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h2>Resilient API Dashboard (Promise.allSettled)</h2>
+  <button id="reload">Reload Dashboard (with simulated partial failure)</button>
+  <div id="grid" class="grid"></div>
+  <script src="./dashboard-service.js"></script>
+  <script>
+    "use strict";
+    async function simulatedFetch(url) {
+      await new Promise((r) => setTimeout(r, 150));
+      if (url.endsWith("/metrics")) return { ok: false, status: 503 };
+      if (url.endsWith("/users")) return { ok: true, json: async () => ({ active: 128, newToday: 14 }) };
+      return { ok: true, json: async () => (["Deployed v2.1", "Backup completed"]) };
+    }
+
+    async function render() {
+      const grid = document.getElementById("grid");
+      grid.textContent = "Loading widgets in parallel...";
+      const data = await window.DashboardService.loadDashboard(
+        { users: "/api/users", metrics: "/api/metrics", activity: "/api/activity" },
+        simulatedFetch
+      );
+      const frag = document.createDocumentFragment();
+      for (const [name, state] of Object.entries(data)) {
+        const card = document.createElement("div");
+        card.className = `widget ${state.ok ? "" : "err"}`;
+        const h3 = document.createElement("h3");
+        h3.textContent = name.toUpperCase();
+        const body = document.createElement("p");
+        body.textContent = state.ok ? JSON.stringify(state.data) : `Widget unavailable (${state.error})`;
+        card.append(h3, body);
+        frag.appendChild(card);
+      }
+      grid.replaceChildren(frag);
+    }
+
+    document.getElementById("reload").addEventListener("click", render);
+    render();
+  </script>
+</body>
+</html>

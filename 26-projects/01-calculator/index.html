@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!-- Environment: Browser Only -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project 01: Calculator</title>
+  <style>
+    body { background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+    .calc { width: 290px; background: #1e293b; padding: 16px; border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.4); }
+    .display { background: #020617; padding: 14px; font-size: 28px; text-align: right; border-radius: 8px; margin-bottom: 12px; overflow-x: auto; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    button { padding: 14px; font-size: 18px; border: none; border-radius: 8px; cursor: pointer; background: #334155; color: #fff; font-weight: 600; }
+    button.op { background: #0284c7; }
+    button.eq { background: #16a34a; grid-column: span 2; }
+    button.ac { background: #dc2626; grid-column: span 2; }
+  </style>
+</head>
+<body>
+  <div class="calc">
+    <div id="display" class="display">0</div>
+    <div class="grid" id="keys">
+      <button class="ac" data-action="clear">AC</button>
+      <button data-action="back">DEL</button>
+      <button class="op" data-op="/">/</button>
+      <button data-digit="7">7</button><button data-digit="8">8</button><button data-digit="9">9</button><button class="op" data-op="*">*</button>
+      <button data-digit="4">4</button><button data-digit="5">5</button><button data-digit="6">6</button><button class="op" data-op="-">-</button>
+      <button data-digit="1">1</button><button data-digit="2">2</button><button data-digit="3">3</button><button class="op" data-op="+">+</button>
+      <button data-digit="0">0</button><button data-action="dot">.</button><button class="eq" data-action="eval">=</button>
+    </div>
+  </div>
+  <script src="./calculator.js"></script>
+  <script>
+    "use strict";
+    const Engine = window.CalculatorEngine;
+    let state = Engine.createInitialState();
+    const displayEl = document.getElementById("display");
+    const render = () => { displayEl.textContent = state.display; };
+
+    document.getElementById("keys").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      if (btn.dataset.digit !== undefined) state = Engine.inputDigit(state, btn.dataset.digit);
+      else if (btn.dataset.op) state = Engine.chooseOperator(state, btn.dataset.op);
+      else if (btn.dataset.action === "dot") state = Engine.inputDecimal(state);
+      else if (btn.dataset.action === "eval") state = Engine.evaluate(state);
+      else if (btn.dataset.action === "back") state = Engine.backspace(state);
+      else if (btn.dataset.action === "clear") state = Engine.createInitialState();
+      render();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (/^[0-9]$/.test(e.key)) state = Engine.inputDigit(state, e.key);
+      else if (["+", "-", "*", "/"].includes(e.key)) state = Engine.chooseOperator(state, e.key);
+      else if (e.key === ".") state = Engine.inputDecimal(state);
+      else if (e.key === "Enter" || e.key === "=") state = Engine.evaluate(state);
+      else if (e.key === "Backspace") state = Engine.backspace(state);
+      else if (e.key === "Escape") state = Engine.createInitialState();
+      render();
+    });
+  </script>
+</body>
+</html>

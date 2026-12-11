@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!-- Environment: Browser Only (Open directly in a web browser and check DevTools Console) -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Module 1: Adding JavaScript to HTML</title>
+  <!-- External deferred script would go here: <script src="app.js" defer></script> -->
+  <script type="module">
+    // type="module" is deferred automatically and runs in strict mode after HTML is parsed
+    const statusEl = document.getElementById("status");
+    statusEl.textContent = "Updated by ES Module script after DOM parsed!";
+    console.log("Module script ran cleanly; element found:", statusEl.id);
+  </script>
+</head>
+<body style="font-family: system-ui, sans-serif; background: #18181b; color: #f4f4f5; padding: 2rem;">
+  <h1>Adding JavaScript to HTML</h1>
+  <p id="status">Waiting for script...</p>
+  <button id="btn-demo">Click Me (Programmatic Listener)</button>
+
+  <!-- Internal script placed at end of body runs after elements above exist -->
+  <script>
+    "use strict";
+    document.getElementById("btn-demo").addEventListener("click", () => {
+      document.getElementById("status").textContent = "Button clicked at " + new Date().toLocaleTimeString();
+    });
+  </script>
+</body>
+</html>

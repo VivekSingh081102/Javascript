@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!-- Environment: Browser Only -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project 14: Debounced Search</title>
+  <style>
+    body { background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; padding: 32px; max-width: 520px; margin: auto; }
+    input { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 16px; }
+    ul { list-style: none; padding: 0; margin-top: 12px; }
+    li { padding: 8px 12px; background: #1e293b; margin-bottom: 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <h2>Debounced Topic Search</h2>
+  <input id="query" placeholder="Search JS topics (e.g. promise, closure, proxy)..." />
+  <p id="meta">Type to search (300ms debounce)</p>
+  <ul id="hits"></ul>
+  <script src="./debounced-search.js"></script>
+  <script>
+    "use strict";
+    const TOPICS = ["Closures", "Promises", "Async/Await", "Event Loop", "Prototypes", "Proxy & Reflect", "Web Workers", "Streams", "WeakMap"];
+    const metaEl = document.getElementById("meta");
+    const hitsEl = document.getElementById("hits");
+
+    async function mockRemoteSearch(q, signal) {
+      await new Promise((resolve, reject) => {
+        const t = setTimeout(resolve, 120);
+        signal.addEventListener("abort", () => { clearTimeout(t); reject(new DOMException("Aborted", "AbortError")); });
+      });
+      return TOPICS.filter((t) => t.toLowerCase().includes(q.toLowerCase()));
+    }
+
+    const searcher = window.DebouncedSearch.createDebouncedSearcher(mockRemoteSearch, {
+      delayMs: 300,
+      onResults(results, q) {
+        metaEl.textContent = q ? `Found ${results.length} result(s) for "${q}"` : "Type to search (300ms debounce)";
+        const frag = document.createDocumentFragment();
+        for (const item of results) {
+          const li = document.createElement("li");
+          li.textContent = item;
+          frag.appendChild(li);
+        }
+        hitsEl.replaceChildren(frag);
+      },
+    });
+
+    document.getElementById("query").addEventListener("input", (e) => searcher.search(e.target.value));
+  </script>
+</body>
+</html>

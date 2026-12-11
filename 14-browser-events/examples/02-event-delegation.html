@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<!-- Environment: Browser Only -->
+<!-- Preserves & upgrades legacy 04_Events/two_event_delegation.html -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Module 14: Event Delegation</title>
+  <style>
+    body { background: #212121; color: #fff; font-family: system-ui, sans-serif; padding: 20px; }
+    .container { border: 2px solid #52525b; padding: 20px; border-radius: 8px; max-width: 480px; }
+    ul { list-style: none; padding: 0; }
+    li { background: #333; margin: 6px 0; padding: 10px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    li.selected { color: #38bdf8; }
+    .remove-btn { background: #dc2626; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Shopping List (Event Delegation)</h2>
+    <ul id="shopping-list">
+      <li><span>Item 1</span><button class="remove-btn" type="button">Remove</button></li>
+      <li><span>Item 2</span><button class="remove-btn" type="button">Remove</button></li>
+    </ul>
+    <button id="add-item" type="button" style="padding: 8px 12px;">Add New Item</button>
+  </div>
+
+  <script>
+    "use strict";
+    const shoppingList = document.getElementById("shopping-list");
+    let itemCount = 2;
+
+    // Single listener handles both initial and dynamically added items
+    shoppingList.addEventListener("click", (e) => {
+      const removeBtn = e.target.closest(".remove-btn");
+      if (removeBtn) {
+        removeBtn.closest("li")?.remove();
+        return;
+      }
+      const listItem = e.target.closest("li");
+      if (listItem) {
+        listItem.classList.toggle("selected");
+      }
+    });
+
+    // Safe DOM construction (no innerHTML interpolation)
+    document.getElementById("add-item").addEventListener("click", () => {
+      itemCount++;
+      const li = document.createElement("li");
+      const label = document.createElement("span");
+      label.textContent = `Item ${itemCount}`;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "remove-btn";
+      btn.textContent = "Remove";
+      li.append(label, btn);
+      shoppingList.appendChild(li);
+    });
+  </script>
+</body>
+</html>

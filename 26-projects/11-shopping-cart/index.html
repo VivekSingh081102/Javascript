@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<!-- Environment: Browser Only -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project 11: Shopping Cart</title>
+  <style>
+    body { background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; padding: 24px; max-width: 720px; margin: auto; }
+    .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .box { background: #1e293b; padding: 16px; border-radius: 10px; }
+    button { padding: 6px 10px; border: none; border-radius: 6px; background: #38bdf8; color: #0f172a; font-weight: 700; cursor: pointer; }
+    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <h2>Shopping Cart</h2>
+  <div class="layout">
+    <div class="box" id="catalog"><h3>Products</h3></div>
+    <div class="box">
+      <h3>Your Cart</h3>
+      <div id="cart-items"></div>
+      <div style="margin-top: 10px;">
+        <input id="promo" placeholder="Promo: SAVE10" />
+        <button id="apply-promo" type="button">Apply</button>
+      </div>
+      <p id="totals"></p>
+    </div>
+  </div>
+  <script src="./cart.js"></script>
+  <script>
+    "use strict";
+    const PRODUCTS = [
+      { id: 1, name: "Mechanical Keyboard", price: 79.99 },
+      { id: 2, name: "USB-C Hub", price: 29.50 },
+      { id: 3, name: "JS Handbook", price: 24.00 },
+    ];
+    const cart = window.ShoppingCart.createCart({ taxRate: 0.1 });
+    const catalogEl = document.getElementById("catalog");
+
+    for (const p of PRODUCTS) {
+      const row = document.createElement("div");
+      row.className = "row";
+      const label = document.createElement("span");
+      label.textContent = `${p.name} ($${p.price.toFixed(2)})`;
+      const btn = document.createElement("button");
+      btn.textContent = "Add";
+      btn.dataset.addId = p.id;
+      row.append(label, btn);
+      catalogEl.appendChild(row);
+    }
+
+    function render() {
+      const s = cart.getSummary();
+      const frag = document.createDocumentFragment();
+      for (const item of s.items) {
+        const row = document.createElement("div");
+        row.className = "row";
+        const span = document.createElement("span");
+        span.textContent = `${item.name} x ${item.qty}`;
+        const minus = document.createElement("button");
+        minus.textContent = "-";
+        minus.onclick = () => { cart.updateQty(item.id, item.qty - 1); render(); };
+        const plus = document.createElement("button");
+        plus.textContent = "+";
+        plus.onclick = () => { cart.updateQty(item.id, item.qty + 1); render(); };
+        row.append(span, minus, plus);
+        frag.appendChild(row);
+      }
+      document.getElementById("cart-items").replaceChildren(frag);
+      document.getElementById("totals").textContent = `Subtotal: $${s.subtotal.toFixed(2)} | Discount: -$${s.discount.toFixed(2)} | Tax: $${s.tax.toFixed(2)} | Total: $${s.total.toFixed(2)}`;
+    }
+
+    catalogEl.addEventListener("click", (e) => {
+      const id = Number(e.target.dataset.addId);
+      const product = PRODUCTS.find((p) => p.id === id);
+      if (product) { cart.addItem(product); render(); }
+    });
+    document.getElementById("apply-promo").addEventListener("click", () => {
+      try { cart.applyPromo(document.getElementById("promo").value); render(); }
+      catch (err) { alert(err.message); }
+    });
+    render();
+  </script>
+</body>
+</html>

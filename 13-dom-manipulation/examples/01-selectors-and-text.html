@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- Environment: Browser Only (Open in browser and inspect DevTools Console) -->
+<!-- Preserves & upgrades legacy 03_DOM/1.html -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Module 13: DOM Selectors & Text Comparison</title>
+  <style>
+    body { background: #18181b; color: #f4f4f5; font-family: system-ui, sans-serif; padding: 2rem; }
+    .highlight { color: #4ade80; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div>
+    <h1 id="title" class="heading">
+      DOM Learning <span style="display: none;">hidden test text</span>
+    </h1>
+    <h2>Heading A</h2>
+    <h2>Heading B</h2>
+    <p>Inspect the console output to compare textContent, innerText, and innerHTML.</p>
+    <ul>
+      <li class="list-item">one</li>
+      <li class="list-item">two</li>
+      <li class="list-item">three</li>
+    </ul>
+  </div>
+
+  <script>
+    "use strict";
+    const title = document.getElementById("title");
+    console.log("textContent (includes hidden span):", JSON.stringify(title.textContent.trim()));
+    console.log("innerText (ignores display:none):", JSON.stringify(title.innerText.trim()));
+    console.log("innerHTML (raw markup):", title.innerHTML.trim());
+
+    // querySelector returns first match; querySelectorAll returns static NodeList
+    const firstH2 = document.querySelector("h2");
+    firstH2.classList.add("highlight");
+
+    const allListItems = document.querySelectorAll(".list-item");
+    allListItems.forEach((li, index) => {
+      li.textContent = `Item #${index + 1}: ${li.textContent}`;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<!-- Environment: Browser Only (Open in a browser; note Clipboard requires HTTPS/localhost) -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Module 15: Browser APIs Workbench</title>
+  <style>
+    body { background: #18181b; color: #f4f4f5; font-family: system-ui, sans-serif; padding: 2rem; max-width: 720px; }
+    section { border: 1px solid #3f3f46; border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem; }
+    #box { width: 40px; height: 40px; background: #38bdf8; border-radius: 6px; margin-top: 10px; }
+    #observed-target { margin-top: 120px; padding: 1rem; background: #27272a; border-left: 4px solid #4ade80; }
+  </style>
+</head>
+<body>
+  <h1>Browser APIs Interactive Workbench</h1>
+
+  <section>
+    <h2>1. localStorage Persistence</h2>
+    <input id="note-input" type="text" placeholder="Save a note to localStorage..." />
+    <button id="save-note" type="button">Save</button>
+    <p id="saved-note"></p>
+  </section>
+
+  <section>
+    <h2>2. requestAnimationFrame Animation</h2>
+    <button id="animate-btn" type="button">Animate Box</button>
+    <div id="box"></div>
+  </section>
+
+  <section>
+    <h2>3. IntersectionObserver &amp; History API</h2>
+    <button id="push-route" type="button">Push SPA State (?tab=profile)</button>
+    <p id="observer-status">Scroll down to observe target...</p>
+    <div style="height: 220px; overflow-y: auto; border: 1px dashed #52525b; padding: 10px;">
+      <p>Scroll down inside this container...</p>
+      <div id="observed-target">Observed Element</div>
+    </div>
+  </section>
+
+  <script>
+    "use strict";
+
+    // 1. localStorage
+    const KEY = "js_mastery_note";
+    const noteInput = document.getElementById("note-input");
+    const savedNote = document.getElementById("saved-note");
+    const renderNote = () => {
+      savedNote.textContent = "Stored: " + (localStorage.getItem(KEY) ?? "(none)");
+    };
+    renderNote();
+    document.getElementById("save-note").addEventListener("click", () => {
+      localStorage.setItem(KEY, noteInput.value);
+      renderNote();
+    });
+
+    // 2. requestAnimationFrame
+    const box = document.getElementById("box");
+    document.getElementById("animate-btn").addEventListener("click", () => {
+      let x = 0;
+      function step() {
+        x += 4;
+        box.style.transform = `translateX(${x}px)`;
+        if (x < 240) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+
+    // 3. History API (note: works over http/https; file:// origins may restrict pushState path)
+    document.getElementById("push-route").addEventListener("click", () => {
+      try {
+        history.pushState({ tab: "profile" }, "", "?tab=profile");
+      } catch (err) {
+        console.warn("History pushState requires http/https origin:", err.message);
+      }
+    });
+
+    // 4. IntersectionObserver
+    const observerStatus = document.getElementById("observer-status");
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          observerStatus.textContent = entry.isIntersecting
+            ? "Observed Element IS VISIBLE in viewport!"
+            : "Observed Element is hidden.";
+        }
+      },
+      { threshold: 0.5 }
+    );
+    io.observe(document.getElementById("observed-target"));
+  </script>
+</body>
+</html>

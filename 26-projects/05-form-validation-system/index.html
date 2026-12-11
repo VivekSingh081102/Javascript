@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<!-- Environment: Browser Only -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project 05: Form Validation System</title>
+  <style>
+    body { background: #18181b; color: #f4f4f5; font-family: system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+    form { width: 340px; background: #27272a; padding: 24px; border-radius: 12px; display: grid; gap: 10px; }
+    input { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 6px; border: 1px solid #52525b; background: #18181b; color: #fff; }
+    input[aria-invalid="true"] { border-color: #f87171; }
+    .err { color: #fca5a5; font-size: 13px; min-height: 16px; }
+    button { padding: 10px; border-radius: 6px; border: none; background: #3b82f6; color: #fff; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <form id="signup" novalidate>
+    <h2>Create Account</h2>
+    <div>
+      <input name="username" placeholder="Username (min 3 chars)" />
+      <div class="err" data-err="username"></div>
+    </div>
+    <div>
+      <input name="email" type="email" placeholder="Email" />
+      <div class="err" data-err="email"></div>
+    </div>
+    <div>
+      <input name="password" type="password" placeholder="Password (8+ chars, Aa1)" />
+      <div class="err" data-err="password"></div>
+    </div>
+    <div>
+      <input name="confirmPassword" type="password" placeholder="Confirm Password" />
+      <div class="err" data-err="confirmPassword"></div>
+    </div>
+    <button type="submit">Register</button>
+    <p id="status"></p>
+  </form>
+  <script src="./validator.js"></script>
+  <script>
+    "use strict";
+    const { rules, validateForm } = window.FormValidator;
+    const schema = {
+      username: [rules.required(), rules.minLength(3)],
+      email: [rules.required(), rules.email()],
+      password: [rules.required(), rules.minLength(8), rules.strongPassword()],
+      confirmPassword: [rules.required(), rules.matches("password", "Passwords must match")],
+    };
+    const form = document.getElementById("signup");
+
+    function runValidation() {
+      const values = Object.fromEntries(new FormData(form).entries());
+      const result = validateForm(values, schema);
+      for (const field of Object.keys(schema)) {
+        const msg = result.errors[field] || "";
+        form.elements[field].setAttribute("aria-invalid", String(Boolean(msg)));
+        document.querySelector(`[data-err="${field}"]`).textContent = msg;
+      }
+      return result;
+    }
+
+    form.addEventListener("input", runValidation);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const res = runValidation();
+      document.getElementById("status").textContent = res.valid ? "Registration valid!" : "Fix highlighted errors.";
+    });
+  </script>
+</body>
+</html>

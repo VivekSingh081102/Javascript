@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<!-- Environment: Browser Only -->
+<!-- Preserves & modernizes the 4 DOM mini-exercises from legacy Projects/Solutions.md (Color Switcher, BMI, Keyboard Inspector, Background Color Interval) -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bonus DOM Mini-Projects</title>
+  <style>
+    body { background: #18181b; color: #f4f4f5; font-family: system-ui, sans-serif; padding: 24px; max-width: 720px; margin: auto; transition: background-color 0.3s; }
+    section { background: rgba(24, 24, 27, 0.88); border: 1px solid #3f3f46; border-radius: 10px; padding: 16px; margin-bottom: 18px; }
+    .swatch { width: 42px; height: 42px; border-radius: 8px; border: 2px solid #fff; cursor: pointer; margin-right: 8px; }
+    input, button { padding: 8px 10px; border-radius: 6px; border: 1px solid #52525b; }
+  </style>
+</head>
+<body>
+  <h1>Bonus DOM Mini-Projects (Upgraded from Original Repository)</h1>
+
+  <section id="color-switcher">
+    <h2>1. Theme Color Switcher</h2>
+    <button class="swatch" data-color="#3f3f46" style="background:#3f3f46;" aria-label="Grey"></button>
+    <button class="swatch" data-color="#1e3a8a" style="background:#1e3a8a;" aria-label="Blue"></button>
+    <button class="swatch" data-color="#14532d" style="background:#14532d;" aria-label="Green"></button>
+    <button class="swatch" data-color="#18181b" style="background:#18181b;" aria-label="Reset"></button>
+  </section>
+
+  <section>
+    <h2>2. BMI Calculator</h2>
+    <form id="bmi-form">
+      <input id="height" type="number" min="1" placeholder="Height (cm)" required />
+      <input id="weight" type="number" min="1" placeholder="Weight (kg)" required />
+      <button type="submit">Calculate BMI</button>
+    </form>
+    <p id="bmi-result"></p>
+  </section>
+
+  <section>
+    <h2>3. Modern Keyboard Event Inspector (<code>e.key</code> &amp; <code>e.code</code>)</h2>
+    <p id="key-info">Press any key on your keyboard...</p>
+  </section>
+
+  <section>
+    <h2>4. Unlimited Random Background Color Interval</h2>
+    <button id="start-bg" type="button">Start</button>
+    <button id="stop-bg" type="button">Stop</button>
+  </section>
+
+  <script>
+    "use strict";
+    // 1. Color Switcher (event delegation)
+    document.getElementById("color-switcher").addEventListener("click", (e) => {
+      const btn = e.target.closest(".swatch");
+      if (btn) document.body.style.backgroundColor = btn.dataset.color;
+    });
+
+    // 2. BMI Calculator
+    document.getElementById("bmi-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const h = Number(document.getElementById("height").value);
+      const w = Number(document.getElementById("weight").value);
+      const out = document.getElementById("bmi-result");
+      if (!Number.isFinite(h) || h <= 0 || !Number.isFinite(w) || w <= 0) {
+        out.textContent = "Please enter valid positive numbers.";
+        return;
+      }
+      const bmi = (w / ((h / 100) ** 2)).toFixed(2);
+      out.textContent = `BMI: ${bmi}`;
+    });
+
+    // 3. Modern Keyboard Event Inspector (no deprecated keyCode)
+    window.addEventListener("keydown", (e) => {
+      const keyLabel = e.key === " " ? "Space" : e.key;
+      document.getElementById("key-info").textContent = `Key: "${keyLabel}" | Code: "${e.code}" | Shift: ${e.shiftKey}`;
+    });
+
+    // 4. Random Color Interval
+    const randomHex = () => `#${Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, "0")}`;
+    let timerId = null;
+    document.getElementById("start-bg").addEventListener("click", () => {
+      if (timerId === null) timerId = setInterval(() => { document.body.style.backgroundColor = randomHex(); }, 1000);
+    });
+    document.getElementById("stop-bg").addEventListener("click", () => {
+      clearInterval(timerId);
+      timerId = null;
+    });
+  </script>
+</body>
+</html>

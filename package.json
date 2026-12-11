@@ -1,0 +1,18 @@
+{
+  "name": "javascript-mastery",
+  "version": "1.0.0",
+  "description": "A complete, comprehensive, industry-standard JavaScript textbook, code reference, interview guide, and project suite.",
+  "scripts": {
+    "verify": "node scripts/verify.mjs",
+    "test": "node --test 25-testing-and-code-quality/**/*.test.js 26-projects/**/tests/*.test.js"
+  },
+  "keywords": [
+    "javascript",
+    "curriculum",
+    "ecmascript",
+    "nodejs",
+    "dom",
+    "interview-prep"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!-- Environment: Browser Only -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project 07: Stopwatch &amp; Timer</title>
+  <style>
+    body { background: #18181b; color: #f4f4f5; font-family: system-ui, sans-serif; display: flex; gap: 24px; justify-content: center; align-items: flex-start; padding: 48px; flex-wrap: wrap; }
+    .panel { background: #27272a; padding: 20px; border-radius: 12px; width: 300px; }
+    .readout { font-family: ui-monospace, monospace; font-size: 36px; margin: 12px 0; }
+    button { padding: 8px 12px; border: none; border-radius: 6px; margin-right: 6px; cursor: pointer; font-weight: 600; background: #3b82f6; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h2>Stopwatch</h2>
+    <div id="sw-readout" class="readout">00:00.00</div>
+    <button id="sw-start">Start</button><button id="sw-pause">Pause</button><button id="sw-lap">Lap</button><button id="sw-reset">Reset</button>
+    <ul id="laps"></ul>
+  </div>
+  <div class="panel">
+    <h2>Countdown (10s)</h2>
+    <div id="cd-readout" class="readout">00:10.00</div>
+    <button id="cd-start">Start</button><button id="cd-pause">Pause</button><button id="cd-reset">Reset</button>
+  </div>
+  <script src="./timer-engine.js"></script>
+  <script>
+    "use strict";
+    const { formatElapsed, createStopwatch, createCountdown } = window.TimerEngine;
+    const sw = createStopwatch(() => performance.now());
+    let cd = createCountdown(10_000, () => performance.now());
+
+    const swEl = document.getElementById("sw-readout");
+    const lapsEl = document.getElementById("laps");
+    const cdEl = document.getElementById("cd-readout");
+
+    function loop() {
+      swEl.textContent = formatElapsed(sw.getElapsed());
+      cdEl.textContent = cd.isDone() ? "00:00.00 DONE!" : formatElapsed(cd.getRemaining());
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    document.getElementById("sw-start").addEventListener("click", () => sw.start());
+    document.getElementById("sw-pause").addEventListener("click", () => sw.pause());
+    document.getElementById("sw-lap").addEventListener("click", () => {
+      const li = document.createElement("li");
+      li.textContent = `Lap ${sw.getLaps().length + 1}: ${formatElapsed(sw.lap())}`;
+      lapsEl.appendChild(li);
+    });
+    document.getElementById("sw-reset").addEventListener("click", () => { sw.reset(); lapsEl.replaceChildren(); });
+    document.getElementById("cd-start").addEventListener("click", () => cd.start());
+    document.getElementById("cd-pause").addEventListener("click", () => cd.pause());
+    document.getElementById("cd-reset").addEventListener("click", () => { cd = createCountdown(10_000, () => performance.now()); });
+  </script>
+</body>
+</html>

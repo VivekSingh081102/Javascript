@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!-- Environment: Browser Only -->
+<!-- Preserves & fixes legacy 03_DOM/5.html + demonstrates classList & dataset API -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Module 13: DocumentFragment, classList, dataset & MutationObserver</title>
+  <style>
+    body { background: #212121; color: #fff; font-family: system-ui, sans-serif; padding: 20px; }
+    .container { border: 2px solid #52525b; padding: 20px; margin-bottom: 20px; border-radius: 8px; }
+    button { padding: 10px 15px; font-size: 15px; cursor: pointer; border-radius: 5px; border: none; background: #f0db4f; color: #222; font-weight: bold; }
+    .highlighted { outline: 3px solid #38bdf8; }
+  </style>
+</head>
+<body>
+  <h1>Advanced DOM: Performance, classList, dataset &amp; MutationObserver</h1>
+
+  <div class="container">
+    <h2>DocumentFragment + dataset</h2>
+    <ul id="fragment-list"></ul>
+    <button id="btn-fragment" data-batch-size="5">Add 5 items efficiently</button>
+  </div>
+
+  <div class="container">
+    <h2>MutationObserver + classList</h2>
+    <div id="observer-target" style="padding: 10px; background-color: #333;">Watch this div!</div>
+    <br />
+    <button id="btn-modify">Modify Text</button>
+    <button id="btn-style">Random Background Color</button>
+    <button id="btn-toggle">Toggle Outline Class</button>
+  </div>
+
+  <script>
+    "use strict";
+    const btnFragment = document.getElementById("btn-fragment");
+    const ulList = document.getElementById("fragment-list");
+
+    btnFragment.addEventListener("click", () => {
+      const count = Number(btnFragment.dataset.batchSize) || 5;
+      const fragment = document.createDocumentFragment();
+      for (let i = 1; i <= count; i++) {
+        const li = document.createElement("li");
+        li.textContent = `Efficient list item ${i}`;
+        fragment.appendChild(li);
+      }
+      ulList.appendChild(fragment); // Single DOM insertion!
+    });
+
+    const targetNode = document.getElementById("observer-target");
+    const observer = new MutationObserver((mutationsList) => {
+      for (const mutation of mutationsList) {
+        if (mutation.type === "childList") {
+          console.log("MutationObserver: child node updated.");
+        } else if (mutation.type === "attributes") {
+          console.log(`MutationObserver: attribute "${mutation.attributeName}" changed.`);
+        }
+      }
+    });
+    observer.observe(targetNode, { attributes: true, childList: true, subtree: true });
+
+    document.getElementById("btn-modify").addEventListener("click", () => {
+      targetNode.textContent = `Updated content: ${Math.random().toFixed(2)}`;
+    });
+
+    document.getElementById("btn-style").addEventListener("click", () => {
+      // Fix: padStart(6, "0") ensures valid 6-digit hex color every time
+      const hex = Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, "0");
+      targetNode.style.backgroundColor = `#${hex}`;
+    });
+
+    document.getElementById("btn-toggle").addEventListener("click", () => {
+      targetNode.classList.toggle("highlighted");
+    });
+  </script>
+</body>
+</html>

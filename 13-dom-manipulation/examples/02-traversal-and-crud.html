@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<!-- Environment: Browser Only -->
+<!-- Preserves & upgrades legacy 03_DOM/2.html, 3.html, and 4.html -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Module 13: DOM Traversal & Element CRUD</title>
+  <style>
+    body { background: #18181b; color: #f4f4f5; font-family: system-ui, sans-serif; padding: 2rem; }
+    .day { padding: 4px 8px; }
+  </style>
+</head>
+<body>
+  <h2>Days of the Week (Traversal)</h2>
+  <div class="parent">
+    <div class="day">Monday</div>
+    <div class="day">Tuesday</div>
+    <div class="day">Wednesday</div>
+    <div class="day">Thursday</div>
+  </div>
+
+  <h2>Languages (Create, Replace, Remove)</h2>
+  <ul class="language">
+    <li>JavaScript</li>
+  </ul>
+
+  <script>
+    "use strict";
+    // 1. Traversal (element-only properties skip whitespace text nodes)
+    const parent = document.querySelector(".parent");
+    parent.children[1].style.color = "orange";
+    console.log("firstElementChild:", parent.firstElementChild.textContent);
+    console.log("lastElementChild:", parent.lastElementChild.textContent);
+
+    const dayOne = document.querySelector(".day");
+    console.log("parentElement class:", dayOne.parentElement.className);
+    console.log("nextElementSibling:", dayOne.nextElementSibling.textContent);
+
+    // 2. Creating & appending safely with textContent (XSS-safe)
+    function addLanguage(langName) {
+      const li = document.createElement("li");
+      li.textContent = langName;
+      document.querySelector(".language").append(li);
+    }
+    addLanguage("Python");
+    addLanguage("TypeScript");
+    addLanguage("Go");
+
+    // 3. Replacing and removing elements
+    const secondLang = document.querySelector(".language li:nth-child(2)");
+    const replacement = document.createElement("li");
+    replacement.textContent = "Rust";
+    secondLang.replaceWith(replacement);
+
+    const lastLang = document.querySelector(".language li:last-child");
+    lastLang.remove();
+  </script>
+</body>
+</html>

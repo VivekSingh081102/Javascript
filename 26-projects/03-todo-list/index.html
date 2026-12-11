@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<!-- Environment: Browser Only -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project 03: To-Do List</title>
+  <style>
+    body { background: #09090b; color: #f4f4f5; font-family: system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+    .app { width: 400px; background: #18181b; padding: 20px; border-radius: 12px; border: 1px solid #27272a; }
+    form { display: flex; gap: 8px; margin-bottom: 12px; }
+    input { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #3f3f46; background: #09090b; color: #fff; }
+    button { padding: 8px 12px; border-radius: 6px; border: none; cursor: pointer; background: #3b82f6; color: #fff; font-weight: 600; }
+    .filters { display: flex; gap: 6px; margin-bottom: 12px; }
+    .filters button.active { background: #16a34a; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 8px; background: #27272a; margin-bottom: 6px; border-radius: 6px; }
+    li.done span { text-decoration: line-through; opacity: 0.6; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h2>To-Do List</h2>
+    <form id="todo-form">
+      <input id="todo-input" type="text" placeholder="Add a task..." required />
+      <button type="submit">Add</button>
+    </form>
+    <div class="filters" id="filters">
+      <button data-filter="all" class="active">All</button>
+      <button data-filter="active">Active</button>
+      <button data-filter="completed">Completed</button>
+    </div>
+    <ul id="todo-list"></ul>
+    <p id="stats"></p>
+  </div>
+  <script src="./todo-store.js"></script>
+  <script>
+    "use strict";
+    const KEY = "js_mastery_todos";
+    const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } })();
+    const store = window.TodoStore.createTodoStore(saved);
+    let currentFilter = "all";
+
+    const listEl = document.getElementById("todo-list");
+    const statsEl = document.getElementById("stats");
+
+    function render() {
+      localStorage.setItem(KEY, JSON.stringify(store.list("all")));
+      const frag = document.createDocumentFragment();
+      for (const item of store.list(currentFilter)) {
+        const li = document.createElement("li");
+        li.dataset.id = item.id;
+        if (item.completed) li.classList.add("done");
+        const span = document.createElement("span");
+        span.textContent = item.title;
+        span.style.cursor = "pointer";
+        const del = document.createElement("button");
+        del.textContent = "Delete";
+        del.dataset.action = "delete";
+        del.style.background = "#dc2626";
+        li.append(span, del);
+        frag.appendChild(li);
+      }
+      listEl.replaceChildren(frag);
+      const s = store.stats();
+      statsEl.textContent = `Total: ${s.total} | Active: ${s.active} | Completed: ${s.completed}`;
+    }
+
+    document.getElementById("todo-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("todo-input");
+      if (!input.value.trim()) return;
+      store.add(input.value);
+      input.value = "";
+      render();
+    });
+
+    listEl.addEventListener("click", (e) => {
+      const li = e.target.closest("li");
+      if (!li) return;
+      const id = Number(li.dataset.id);
+      if (e.target.dataset.action === "delete") store.remove(id);
+      else store.toggle(id);
+      render();
+    });
+
+    document.getElementById("filters").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-filter]");
+      if (!btn) return;
+      currentFilter = btn.dataset.filter;
+      document.querySelectorAll("#filters button").forEach((b) => b.classList.toggle("active", b === btn));
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
